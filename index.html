@@ -1,1 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAT/ACT Web Engine</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background: #f3f4f6; margin: 0; color: #111827; }
+    .center-screen { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+    .card { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 100%; max-width: 560px; }
+    .login-card { max-width: 360px; }
+    input[type="text"], input[type="password"], select, button.full-btn {
+      width: 100%; padding: 10px; margin: 8px 0 12px 0; border-radius: 5px; border: 1px solid #d1d5db; font-size: 14px;
+    }
+    button.full-btn { background: #2563eb; color: white; border: none; font-weight: bold; cursor: pointer; font-size: 15px; }
+    button.full-btn:hover { opacity: 0.95; }
+    .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+    .logout-btn { background: #ef4444; color: white; padding: 6px 12px; border-radius: 5px; border: none; font-size: 13px; font-weight: bold; cursor: pointer; }
+    .resume-box { background: #eff6ff; border: 1px solid #93c5fd; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+    .portion-info { background: #f8fafc; border: 1px solid #cbd5e1; padding: 12px; border-radius: 6px; margin-bottom: 14px; font-size: 13px; color: #334155; line-height: 1.5; }
+    .equiv-tag { display: inline-block; background: #dbeafe; color: #1e40af; padding: 3px 8px; border-radius: 4px; font-weight: bold; margin-top: 6px; font-size: 12px; }
+    .skill-pill { display: inline-block; background: #f0fdf4; border: 1px solid #86efac; color: #166534; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: bold; margin-bottom: 12px; }
+    .overview-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+    .overview-table th, .overview-table td { border: 1px solid #e2e8f0; padding: 6px 8px; text-align: left; }
+    .overview-table th { background: #f1f5f9; color: #1e293b; }
+    .history-box { background: #f9fafb; border: 1px solid #e5e7eb; padding: 12px; border-radius: 8px; margin-top: 20px; font-size: 13px; }
 
+    /* Test Interface */
+    .topbar { background: #1e3a8a; color: white; padding: 12px 25px; display: flex; justify-content: space-between; align-items: center; }
+    .subbar { background: #e0e7ff; color: #1e3a8a; padding: 6px 25px; font-size: 12px; display: flex; justify-content: space-between; border-bottom: 1px solid #c7d2fe; flex-wrap: wrap; gap: 8px; }
+    .test-container { display: flex; height: calc(100vh - 82px); padding: 15px; gap: 15px; position: relative; }
+    .panel { flex: 1; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); overflow-y: auto; }
+    .btn { padding: 10px 16px; background: #2563eb; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 14px; }
+    .top-btn { background: #f59e0b; color: white; border: none; padding: 6px 12px; border-radius: 5px; font-size: 13px; font-weight: bold; cursor: pointer; margin-left: 10px; }
+    #pause-overlay { display: none; position: fixed; top: 50px; left: 0; width: 100%; height: calc(100vh - 50px); background: rgba(17, 24, 39, 0.96); color: white; z-index: 100; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px; }
+    .hidden { display: none !important; }
+    @media (max-width: 768px) {
+      .test-container { flex-direction: column; height: auto; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- VIEW 1: LOGIN SCREEN -->
+  <div id="view-login" class="center-screen">
+    <div class="card login-card">
+      <h2 style="margin-top:0;">SAT / ACT Testing Engine</h2>
+      <p style="color:#6b7280; font-size:13px; margin-top:-8px;">Sign in to start or resume your practice sections.</p>
+      <p id="login-msg" style="color:#059669; font-size:14px; display:none;"></p>
+      <p id="login-err" style="color:#dc2626; font-size:14px; display:none;"></p>
+      <input type="text" id="auth-user" placeholder="Username" required />
+      <input type="password" id="auth-pass" placeholder="Password" required />
+      <button type="button" class="full-btn" onclick="handleAuth('login')">Sign In</button>
+      <button type="button" class="full-btn" style="background:#10b981;" onclick="handleAuth('register')">Create New Account</button>
+    </div>
+  </div>
+
+  <!-- VIEW 2: SETUP / PORTIONS MENU -->
+  <div id="view-setup" class="center-screen hidden">
+    <div class="card">
+      <div class="header-row">
+        <h2 style="margin:0;">Welcome, <span id="setup-username"></span></h2>
+        <button type="button" class="logout-btn" onclick="logoutUser()">Log Out</button>
+      </div>
+
+      <div id="resume-box" class="resume-box hidden">
+        <strong style="color:#1e3a8a;">Saved Session Found!</strong>
+        <p id="resume-details" style="margin:6px 0; font-size:14px;"></p>
+        <button type="button" class="full-btn" style="background:#10b981; margin:5px 0 0 0;" onclick="resumeSavedExam()">▶ Resume Saved Portion</button>
+      </div>
+
+      <label><strong>Grade Level:</strong></label>
+      <select id="grade-select">
+        <option>9th</option><option>10th</option><option selected>11th</option><option>12th</option>
+      </select>
+
+      <label><strong>Exam Mode:</strong></label>
+      <select id="mode-select" onchange="updatePortions()">
+        <option value="SAT">Digital SAT (2 Portions)</option>
+        <option value="ACT">ACT (4 Portions)</option>
+      </select>
+
+      <label><strong>Select Portion (Full Length — All Unique Questions):</strong></label>
+      <select id="portion-select" onchange="updatePortionDetails()"></select>
+
+      <div id="portion-details" class="portion-info"></div>
+
+      <button type="button" class="full-btn" onclick="startNewExam()">Launch Selected Portion</button>
+
+      <div style="margin-top:15px;">
+        <strong style="font-size:13px; color:#374151;">Section Comparison & Cross-Exam Equivalents:</strong>
+        <table class="overview-table">
+          <thead>
+            <tr><th>Portion</th><th>Length</th><th>Cross-Exam Match</th></tr>
+          </thead>
+          <tbody id="all-portions-body"></tbody>
+        </table>
+      </div>
+
+      <div id="history-box" class="history-box hidden">
+        <strong>Past Completed Portions:</strong>
+        <ul id="history-list" style="margin: 8px 0 0 18px; padding: 0;"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 3: ACTIVE TEST ENGINE -->
+  <div id="view-test" class="hidden">
+    <div class="topbar">
+      <div style="display:flex; align-items:center;">
+        <strong id="test-header-title"></strong>
+        <button type="button" id="pause-btn" class="top-btn" onclick="togglePause()">⏸ Pause</button>
+      </div>
+      <div>
+        Answered: <span id="test-answered-count">0</span> / <span id="test-total-count">0</span> &nbsp;&nbsp;|&nbsp;&nbsp;
+        <span id="timer" style="color:#fecdd3; font-size:18px; font-weight:bold;">--:--</span>
+      </div>
+    </div>
+    <div class="subbar">
+      <span><strong>⇄ Cross-Exam Match:</strong> <span id="test-equiv"></span></span>
+      <span><strong>Scale:</strong> <span id="test-scale"></span></span>
+    </div>
+
+    <div id="pause-overlay">
+      <h2>Test Paused</h2>
+      <p style="color:#d1d5db; margin-bottom:25px;">Your timer is stopped. Resume when ready, or save and exit below.</p>
+      <button type="button" class="btn" style="background:#10b981; font-size:16px; padding:12px 28px;" onclick="togglePause()">▶ Resume Portion</button>
+    </div>
+
+    <div class="test-container">
+      <div class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h3 style="margin:0; color:#374151;">Question <span id="q-num">1</span> of <span id="q-total">0</span></h3>
+          <span id="q-skill-badge" class="skill-pill"></span>
+        </div>
+        <p id="q-passage" style="line-height:1.6; white-space: pre-line; margin-top:14px;"></p>
+        <p><strong id="q-prompt"></strong></p>
+      </div>
+      <div class="panel" style="background:#f9fafb;">
+        <h3 style="margin-top:0;">Select your response:</h3>
+        <div id="q-options"></div>
+        <div style="margin-top: 30px; display: flex; gap: 10px;">
+          <button type="button" id="btn-prev" class="btn" style="background:#6b7280;" onclick="navigateQuestion('prev')">← Previous</button>
+          <button type="button" id="btn-next" class="btn" style="background:#2563eb;" onclick="navigateQuestion('next')">Next →</button>
+        </div>
+        <div style="margin-top: 15px; display: flex; gap: 8px;">
+          <button type="button" class="btn" style="background:#4b5563; flex:1; font-size:13px;" onclick="saveAndExit(false)">💾 Save & Exit to Menu</button>
+          <button type="button" class="btn" style="background:#dc2626; flex:1; font-size:13px;" onclick="saveAndExit(true)">💾 Save & Log Out</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW 4: SCORE RESULTS -->
+  <div id="view-finish" class="center-screen hidden">
+    <div class="card" style="max-width:420px; text-align:center;">
+      <h2 id="finish-title">Portion Complete!</h2>
+      <p id="finish-stats"></p>
+      <h3 id="finish-scaled" style="color:#2563eb;"></h3>
+      <button type="button" class="full-btn" onclick="showSetupView()">← Back to Portions Menu</button>
+    </div>
+  </div>
+
+<script>
+  const DB_KEY = "sat_act_web_engine_db_v2";
+  let currentUser = null;
+  let activeExam = null;
+  let timerInterval = null;
+  let isPaused = false;
+
+  const TEST_CONFIG = {
+    "SAT": {
+      "Reading & Writing (54 Qs / 64m)": {
+        time_seconds: 3840,
+        target_count: 54,
+        scale: "200–800",
+        skills: "Vocabulary in Context, Main Idea, Evidence & Data Tables, Grammar Conventions, Transitions, Rhetorical Synthesis",
+        equivalent: "Similar to ACT English (grammar/rhetoric) + ACT Reading (comprehension) + ACT Science (chart/data interpretation)"
+      },
+      "Math (44 Qs / 70m)": {
+        time_seconds: 4200,
+        target_count: 44,
+        scale: "200–800",
+        skills: "Linear Equations & Systems, Quadratics, Functions, Ratios/Percents, Statistics, Geometry & Trigonometry",
+        equivalent: "Similar to ACT Mathematics (shares ~80% core algebra, functions, geometry, and trig concepts)"
+      }
+    },
+    "ACT": {
+      "English (50 Qs / 35m)": {
+        time_seconds: 2100,
+        target_count: 50,
+        scale: "1–36",
+        skills: "Punctuation, Subject-Verb Agreement, Parallel Structure, Verb Tense, Modifiers, Conciseness & Organization",
+        equivalent: "Similar to SAT Reading & Writing (Standard English Conventions & Expression of Ideas)"
+      },
+      "Mathematics (45 Qs / 50m)": {
+        time_seconds: 3000,
+        target_count: 45,
+        scale: "1–36",
+        skills: "Algebra, Systems, Functions, Coordinate & Plane Geometry, Trigonometry, Logarithms, Matrices & Probability",
+        equivalent: "Similar to SAT Math (covers the same algebra/geometry/trig core, plus logarithms and matrices)"
+      },
+      "Reading (36 Qs / 40m)": {
+        time_seconds: 2400,
+        target_count: 36,
+        scale: "1–36",
+        skills: "Literary Narrative, Social Science, Humanities, Natural Science, Inference & Vocabulary in Context",
+        equivalent: "Similar to SAT Reading & Writing (Information & Ideas and Craft & Structure)"
+      },
+      "Science (40 Qs / 40m)": {
+        time_seconds: 2400,
+        target_count: 40,
+        scale: "1–36",
+        skills: "Data Representation (Tables/Trends), Research Summaries (Variables/Controls), Conflicting Viewpoints",
+        equivalent: "Similar to SAT Reading & Writing (Quantitative Evidence & Command of Evidence questions)"
+      }
+    }
+  };
+
+  function getDB() {
+    try { return JSON.parse(localStorage.getItem(DB_KEY)) || {}; }
+    catch { return {}; }
+  }
+  function saveDB(db) { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+
+  function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+  function randChoice(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function shuffle(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function switchView(viewId) {
+    ["view-login", "view-setup", "view-test", "view-finish"].forEach(id => {
+      document.getElementById(id).classList.toggle("hidden", id !== viewId);
+    });
+  }
+
+  // --- AUTHENTICATION ---
+  function handleAuth(action) {
+    const u = document.getElementById("auth-user").value.trim();
+    const p = document.getElementById("auth-pass").value.trim();
+    const errEl = document.getElementById("login-err");
+    const msgEl = document.getElementById("login-msg");
+    errEl.style.display = "none";
+    msgEl.style.display = "none";
+
+    if (!u || !p) {
+      errEl.textContent = "Please enter both a username and password.";
+      errEl.style.display = "block";
+      return;
+    }
+
+    const db = getDB();
+    if (action === "register") {
+      if (db[u]) {
+        errEl.textContent = "Username already exists.";
+        errEl.style.display = "block";
+        return;
+      }
+      db[u] = { password: btoa(p), history: [], saved_session: null };
+      saveDB(db);
+      currentUser = u;
+      showSetupView();
+    } else {
+      if (db[u] && db[u].password === btoa(p)) {
+        currentUser = u;
+        showSetupView();
+      } else {
+        errEl.textContent = "Invalid username or password.";
+        errEl.style.display = "block";
+      }
+    }
+  }
+
+  function logoutUser(customMsg = "Logged out safely. Your progress is saved!") {
+    clearInterval(timerInterval);
+    currentUser = null;
+    activeExam = null;
+    document.getElementById("auth-pass").value = "";
+    const msgEl = document.getElementById("login-msg");
+    msgEl.textContent = customMsg;
+    msgEl.style.display = "block";
+    document.getElementById("login-err").style.display = "none";
+    switchView("view-login");
+  }
+
+  // --- SETUP MENU ---
+  function showSetupView() {
+    clearInterval(timerInterval);
+    const db = getDB();
+    const record = db[currentUser];
+    document.getElementById("setup-username").textContent = currentUser;
+
+    const resumeBox = document.getElementById("resume-box");
+    if (record.saved_session && record.saved_session.questions) {
+      const s = record.saved_session;
+      const ansCount = Object.keys(s.answers || {}).length;
+      const m = Math.floor(s.time_left / 60);
+      const sec = s.time_left % 60;
+      document.getElementById("resume-details").innerHTML = `
+        <strong>${s.mode}</strong> — ${s.portion}<br>
+        Progress: Question ${s.idx + 1} of ${s.questions.length} (${ansCount} answered)<br>
+        Time Remaining: ${m}m ${sec}s
+      `;
+      resumeBox.classList.remove("hidden");
+    } else {
+      resumeBox.classList.add("hidden");
+    }
+
+    const histBox = document.getElementById("history-box");
+    const histList = document.getElementById("history-list");
+    if (record.history && record.history.length > 0) {
+      histList.innerHTML = record.history.slice(-5).reverse().map(item =>
+        `<li style="margin-bottom:4px;">${item.mode} ${item.portion.split(" (")[0]}: <strong>${item.correct}/${item.total}</strong> (Projected: ${item.scaled})</li>`
+      ).join("");
+      histBox.classList.remove("hidden");
+    } else {
+      histBox.classList.add("hidden");
+    }
+
+    updatePortions();
+    switchView("view-setup");
+  }
+
+  function updatePortions() {
+    const mode = document.getElementById("mode-select").value;
+    const pSelect = document.getElementById("portion-select");
+    pSelect.innerHTML = "";
+    Object.keys(TEST_CONFIG[mode]).forEach(p => {
+      const opt = document.createElement("option");
+      opt.value = p;
+      opt.textContent = p;
+      pSelect.appendChild(opt);
+    });
+    updatePortionDetails();
+  }
+
+  function updatePortionDetails() {
+    const mode = document.getElementById("mode-select").value;
+    const portion = document.getElementById("portion-select").value;
+    const meta = TEST_CONFIG[mode][portion];
+    const mins = Math.floor(meta.time_seconds / 60);
+
+    document.getElementById("portion-details").innerHTML = `
+      <strong>${mode} — ${portion}</strong><br>
+      <strong>Questions:</strong> ${meta.target_count} (100% Unique — No Repeats) &nbsp;|&nbsp;
+      <strong>Time Limit:</strong> ${mins} mins &nbsp;|&nbsp;
+      <strong>Score Scale:</strong> ${meta.scale}<br>
+      <strong>Topics Covered:</strong> ${meta.skills}<br>
+      <span class="equiv-tag">⇄ ${meta.equivalent}</span>
+    `;
+
+    let rows = "";
+    Object.entries(TEST_CONFIG[mode]).forEach(([name, info]) => {
+      const highlight = name === portion ? 'style="background:#eff6ff; font-weight:bold;"' : '';
+      rows += `<tr ${highlight}>
+        <td>${name.split(" (")[0]}</td>
+        <td>${info.target_count} unique Qs / ${Math.floor(info.time_seconds / 60)}m</td>
+        <td>${info.equivalent.replace("Similar to ", "")}</td>
+      </tr>`;
+    });
+    document.getElementById("all-portions-body").innerHTML = rows;
+  }
+
+  // --- NON-REPEATING QUESTION BANK BUILDER ---
+  function makeQuestionObj(skill, passage, question, rawChoices) {
+    const letters = ["A", "B", "C", "D"];
+    const correct = rawChoices[0];
+    const shuffled = shuffle(rawChoices);
+    return {
+      skill,
+      passage,
+      question,
+      options: letters.map((l, i) => [l, shuffled[i]]),
+      answer: letters[shuffled.indexOf(correct)]
+    };
+  }
+
+  function buildPortionQuestions(mode, portion, targetCount) {
+    const bank = [];
+    const seenPassages = new Set();
+
+    function pushUnique(skill, passage, question, rawChoices) {
+      const sig = passage + "||" + question;
+      if (!seenPassages.has(sig) && bank.length < targetCount) {
+        seenPassages.add(sig);
+        bank.push(makeQuestionObj(skill, passage, question, rawChoices));
+      }
+    }
+
+    // 1. SAT READING & WRITING (54 Unique Questions)
+    if (mode === "SAT" && portion.includes("Reading")) {
+      const vocabPairs = [
+        ["The archive's nineteenth-century letters were once considered ______ because the ink had faded and the pages were fragile; recent multispectral imaging has finally allowed historians to read them.", ["indecipherable", "ubiquitous", "superfluous", "lucrative"]],
+        ["Rather than offering a ______ overview of the city's architecture, the guidebook focuses narrowly on twelve buildings constructed between 1920 and 1935.", ["comprehensive", "tentative", "reluctant", "ambiguous"]],
+        ["Because the deep-ocean probe had to withstand crushing pressures for months without maintenance, engineers prioritized ______ over lightweight design.", ["durability", "brevity", "ornamentation", "spontaneity"]],
+        ["Although early critics dismissed the composer's minimalist score as monotonous, later musicologists praised its ______ structure, noting how subtle rhythmic shifts build cumulative tension.", ["intricate", "haphazard", "derivative", "negligible"]],
+        ["The botanist's field notes were remarkably ______, recording not only each specimen's exact coordinates and soil acidity but also the surrounding insect species.", ["meticulous", "cursory", "biased", "obscure"]],
+        ["To prevent bias in the taste test, researchers served all beverages in identical opaque cups so that color would not ______ the participants' ratings.", ["skew", "validate", "replicate", "exempt"]],
+        ["While some desert succulents remain dormant for years between rainstorms, annual wildflowers exhibit ______ life cycles, germinating, blooming, and setting seed within a few weeks.", ["ephemeral", "perpetual", "sluggish", "monolithic"]],
+        ["The negotiator's calm demeanor helped ______ tensions between the two delegations after hours of deadlocked debate.", ["mitigate", "escalate", "fabricate", "prolong"]],
+        ["Unlike traditional concrete, which cracks under tensile stress, the new bio-engineered composite can ______ minor fractures by precipitating limestone when exposed to moisture.", ["seal", "magnify", "induce", "bypass"]],
+        ["Historians caution against viewing ancient trade networks as isolated; archaeological finds of Baltic amber in Mediterranean tombs demonstrate ______ commercial exchange.", ["extensive", "negligible", "clandestine", "sporadic"]],
+        ["The astrophysicist's explanation made a complex gravitational phenomenon ______ to general readers without oversimplifying the underlying physics.", ["accessible", "opaque", "redundant", "controversial"]],
+        ["Because the committee's recommendations were purely ______, city agencies were under no legal obligation to adopt them.", ["advisory", "mandatory", "punitive", "irreversible"]]
+      ];
+      vocabPairs.forEach(([p, c]) => pushUnique("Craft & Structure • Words in Context (≈ ACT Reading Vocab)", p, "Which choice completes the text with the most logical and precise word?", c));
+
+      const comprehensionItems = [
+        ["Main Idea (≈ ACT Reading)", "While historic preservation efforts traditionally prioritize physical architectural integrity, contemporary urban planning increasingly emphasizes cultural sustainability—integrating community memory and intangible heritage into zoning and revitalization frameworks.", "Which choice best states the main idea of the text?", ["Modern urban planning includes cultural memory alongside physical preservation.", "Historic preservation should focus exclusively on structural durability.", "Intangible heritage is rarely considered in contemporary zoning laws.", "Architectural integrity is no longer a factor in revitalization projects."]],
+        ["Central Claim (≈ ACT Reading)", "Researchers studying deep-sea hydrothermal vents discovered bacteria that thrive in total darkness by oxidizing hydrogen sulfide—a process known as chemosynthesis—forming the base of an ecosystem completely independent of solar energy.", "According to the text, how do these bacteria sustain their ecosystem without sunlight?", ["By oxidizing hydrogen sulfide through chemosynthesis", "By absorbing thermal radiation directly from magma", "By consuming photosynthetic plankton sinking from the surface", "By entering dormant metabolic states during dark periods"]],
+        ["Text Structure (≈ ACT Reading)", "For decades, astronomers assumed planetary rings were rare features unique to gas giants like Saturn. However, the discovery of ring systems around the centaur Chariklo and the dwarf planet Haumea forced researchers to revise formation models, showing that rings can form around much smaller bodies.", "Which choice best describes the overall structure of the text?", ["It presents a long-standing astronomical assumption and then describes discoveries that overturned it.", "It compares the atmospheric compositions of Saturn and Haumea.", "It argues that planetary rings are unstable and quickly dissipate.", "It outlines a step-by-step method for photographing distant dwarf planets."]],
+        ["Quantitative Evidence (≈ ACT Science Data)", "Water Clarity and Seagrass Coverage in Three Bays:\n• North Cove: Light Penetration 82% | Seagrass Coverage 68%\n• East Inlet: Light Penetration 54% | Seagrass Coverage 39%\n• South Harbor: Light Penetration 29% | Seagrass Coverage 14%\n\nA marine ecologist argues that submerged seagrass meadows require high water clarity to sustain dense coverage.", "Which choice best describes data from the table that support the ecologist's argument?", ["North Cove had both the highest light penetration (82%) and the highest seagrass coverage (68%), whereas South Harbor had the lowest of both.", "East Inlet had lower light penetration than South Harbor.", "Seagrass coverage remained constant across all three bays regardless of light penetration.", "South Harbor had higher seagrass coverage than North Cove."]],
+        ["Quantitative Evidence (≈ ACT Science Data)", "Battery Capacity Retention After 500 Charge Cycles:\n• Lithium Iron Phosphate (LFP): 92% capacity retained\n• Nickel Manganese Cobalt (NMC): 81% capacity retained\n• Lithium Cobalt Oxide (LCO): 74% capacity retained\n\nAn engineer claims LFP batteries degrade slower under repeated cycling than NMC or LCO batteries.", "Which data from the table best support the engineer's claim?", ["After 500 cycles, LFP retained 92% of its capacity, compared with 81% for NMC and 74% for LCO.", "All three battery chemistries were tested for 500 charge cycles.", "LCO batteries retained more than 70% of their original capacity.", "NMC batteries retained 11% more capacity than LFP batteries."]],
+        ["Quantitative Evidence (≈ ACT Science Data)", "Daily Step Count and Resting Heart Rate (RHR) Study:\n• Group A (under 4,000 steps/day): Mean RHR 76 bpm\n• Group B (7,000–9,000 steps/day): Mean RHR 68 bpm\n• Group C (over 11,000 steps/day): Mean RHR 61 bpm", "Which statement accurately reflects the trend shown in the data?", ["Higher daily step counts were associated with lower mean resting heart rates.", "Group B had a higher mean resting heart rate than Group A.", "Resting heart rate was unaffected by daily step count.", "Group C averaged fewer than 9,000 steps per day."]],
+        ["Command of Evidence (≈ ACT Science)", "A botanist concluded that seedlings exposed to brief morning light grow taller than seedlings receiving the same total duration of light late in the afternoon.", "Which finding from the botanist's experiment would best support this conclusion?", ["Morning-light seedlings averaged 14.2 cm in height, whereas afternoon-light seedlings averaged 9.1 cm.", "Both groups of seedlings received exactly 200 mL of water every morning.", "All seedlings were planted in identical clay pots filled with the same soil mixture.", "The greenhouse temperature was maintained at 22°C throughout the three-week trial."]],
+        ["Command of Evidence (≈ ACT Science)", "Acoustic biologists hypothesized that urban songbirds sing at higher minimum frequencies than rural songbirds of the same species to prevent their calls from being masked by low-pitched traffic noise.", "Which finding, if true, would most directly support the biologists' hypothesis?", ["City-dwelling sparrows sang at a minimum frequency of 3.4 kHz, compared with 2.6 kHz for woodland sparrows.", "Urban sparrows built nests higher in trees than woodland sparrows.", "Both urban and woodland sparrows sang most frequently at dawn.", "Traffic noise in the city center peaked between 8:00 AM and 9:00 AM."]],
+        ["Logical Inference (≈ ACT Reading)", "Archaeologists excavating a Bronze Age settlement found obsidian blades whose chemical composition matched volcanic quarries over 600 kilometers away, yet they found no obsidian flakes or unfinished cores at the site. Consequently, researchers inferred that ______", "Which choice most logically completes the text?", ["the blades were imported as finished tools rather than crafted locally.", "the settlement was located directly atop an active volcanic quarry.", "obsidian tools were less durable than locally carved bone tools.", "residents of the settlement had no contact with neighboring regions."]],
+        ["Logical Inference (≈ ACT Reading)", "When solar panels heat up on cloudless summer afternoons, their electrical conversion efficiency slightly drops. When engineers installed green roof vegetation beneath an elevated solar array, ambient air around the panels stayed 4°C cooler, suggesting that ______", "Which choice most logically completes the text?", ["combining rooftop vegetation with solar arrays can help maintain higher power output in hot weather.", "green roofs block sunlight from reaching elevated solar panels.", "solar panels operate most efficiently when ambient temperatures exceed 40°C.", "elevated solar arrays prevent rooftop plants from receiving rainwater."]],
+        ["Dual-Text Cross Connection (≈ ACT Reading)", "Text 1: Economist Maya Lin argues that municipal fare-free transit policies rapidly boost ridership and reduce downtown traffic congestion.\nText 2: Transit planner Carlos Vega notes that while fare-free buses attract short-distance walkers, significant reductions in car traffic occur only when cities simultaneously expand bus frequency and dedicated lanes.", "Based on the texts, how would Vega most likely respond to Lin's claim?", ["By arguing that eliminating fares alone will not substantially cut car traffic without service upgrades.", "By denying that fare-free transit has any effect on bus ridership.", "By claiming that dedicated bus lanes increase downtown traffic congestion.", "By suggesting that cities should raise transit fares to fund road expansion."]],
+        ["Literary Detail (≈ ACT Reading)", "Standing on the observation deck as fog rolled across the harbor, Elena traced the faint outline of the lighthouse beam—a steady pulse cutting through the gray mist every six seconds like a metronome keeping time for unseen ships.", "In the text, what does the comparison to a metronome emphasize about the lighthouse beam?", ["Its regular, rhythmic interval", "Its blinding brightness", "Its mechanical fragility", "Its sudden, erratic movement"]]
+      ];
+      comprehensionItems.forEach(([sk, p, q, c]) => pushUnique(sk, p, q, c));
+
+      const grammarAndRhetoric = [
+        ["Standard English Conventions (≈ ACT English)", "The first clinical trial produced a modest improvement in recovery time, ______ the second trial showed no measurable difference between the two groups.", "Which choice completes the text so that it conforms to the conventions of Standard English?", ["; however,", ", however", "however", "and;"]],
+        ["Standard English Conventions (≈ ACT English)", "Neither the lead software architect nor the junior engineers ______ anticipated how quickly user traffic would surge after the launch.", "Which choice completes the text so that it conforms to the conventions of Standard English?", ["had", "has", "was", "is having"]],
+        ["Standard English Conventions (≈ ACT English)", "Spanning more than 1,400 miles along Australia's northeastern coast, ______ home to thousands of marine species.", "Which choice completes the text so that it conforms to the conventions of Standard English?", ["the Great Barrier Reef is", "scientists study the Great Barrier Reef, which is", "visitors marvel at the Great Barrier Reef,", "divers explore the Great Barrier Reef, being"]],
+        ["Standard English Conventions (≈ ACT English)", "Marine biologist Sylvia Earle led the first all-female team of aquanauts in 1970, living underwater for two weeks to study coral reef ______ behavior.", "Which choice completes the text so that it conforms to the conventions of Standard English?", ["organisms'", "organism's", "organisms", "organism"]],
+        ["Standard English Conventions (≈ ACT English)", "The museum's conservation lab uses three non-invasive imaging ______ infrared reflectography, X-ray fluorescence, and multispectral scanning.", "Which choice completes the text so that it conforms to the conventions of Standard English?", ["techniques:", "techniques;", "techniques", "techniques, including:"]],
+        ["Standard English Conventions (≈ ACT English)", "Each of the newly discovered exoplanets ______ within its host star's habitable zone, where liquid water could potentially exist.", "Which choice completes the text so that it conforms to the conventions of Standard English?", ["orbits", "orbit", "are orbiting", "have orbited"]],
+        ["Standard English Conventions (≈ ACT English)", "Completed in 1883, the Brooklyn Bridge was the longest suspension bridge in the world at the ______ its steel-wire cables set a new standard for civil engineering.", "Which choice completes the text so that it conforms to the conventions of Standard English?", ["time; moreover,", "time, moreover,", "time moreover", "time; and"]],
+        ["Standard English Conventions (≈ ACT English)", "When migrating monarch butterflies reach central Mexico each autumn, ______ cluster by the millions on oyamel fir trees.", "Which choice completes the text so that it conforms to the conventions of Standard English?", ["they", "it", "one", "he or she"]],
+        ["Standard English Conventions (≈ ACT English)", "The observatory's primary mirror, which measures 8.4 meters in diameter and weighs nearly twenty tons, ______ polished to an accuracy of within a millionth of an inch.", "Which choice completes the text so that it conforms to the conventions of Standard English?", ["was", "were", "are", "have been"]],
+        ["Standard English Conventions (≈ ACT English)", "Before publishing her findings on nocturnal pollinators, Dr. Alvarez verified that her acoustic sensors had recorded moth wingbeats accurately ______ across all twelve forest plots.", "Which choice completes the text so that it conforms to the conventions of Standard English?", ["and consistently", ", and consistently,", "; and consistently", "and, consistently"]],
+        ["Expression of Ideas • Transitions (≈ ACT English)", "Urban community gardens capture rainwater and reduce storm-water runoff into city drains. ______, their dense vegetation provides shade that lowers neighborhood air temperatures during summer heat waves.", "Which choice completes the text with the most logical transition?", ["Moreover,", "Instead,", "Nevertheless,", "Conversely,"]],
+        ["Expression of Ideas • Transitions (≈ ACT English)", "Early steam locomotives required frequent stops to replenish water and firewood. ______, modern electric high-speed trains draw continuous power from overhead catenary lines.", "Which choice completes the text with the most logical transition?", ["By contrast,", "For example,", "Accordingly,", "Similarly,"]],
+        ["Expression of Ideas • Transitions (≈ ACT English)", "The island's volcanic soil is rich in potassium and phosphorus. ______, local farmers can cultivate high-yield coffee crops without synthetic fertilizers.", "Which choice completes the text with the most logical transition?", ["Consequently,", "However,", "Regardless,", "Alternatively,"]],
+        ["Expression of Ideas • Transitions (≈ ACT English)", "Many migrating birds rely on Earth's magnetic field for navigation. ______, sea turtles use magnetic cues to return to the exact beaches where they hatched.", "Which choice completes the text with the most logical transition?", ["Similarly,", "Nonetheless,", "Instead,", "Specifically,"]],
+        ["Expression of Ideas • Transitions (≈ ACT English)", "The prototype glider weighed 30% less than earlier models. ______, it still failed to remain aloft during strong crosswind tests.", "Which choice completes the text with the most logical transition?", ["Even so,", "Therefore,", "In addition,", "For instance,"]],
+        ["Rhetorical Synthesis (≈ ACT English)", "While researching a topic, a student has taken the following notes:\n• In 2023, the City Museum introduced free digital audio guides.\n• The guides feature two-minute interviews with curators and artists.\n• Exit surveys showed visitor satisfaction rose from 74% to 91% after the launch.\n\nThe student wants to emphasize the impact of adding the audio guides.", "Which choice most effectively uses relevant information from the notes to accomplish this goal?", ["After introducing curator-narrated audio guides in 2023, the City Museum saw visitor satisfaction climb from 74% to 91%.", "The City Museum's digital audio guides contain two-minute interviews with artists.", "Before 2023, the City Museum conducted exit surveys of its visitors.", "Curators and artists frequently discuss museum exhibits in short interviews."]],
+        ["Rhetorical Synthesis (≈ ACT English)", "While researching a topic, a student has taken the following notes:\n• Kelp forests absorb large amounts of dissolved carbon dioxide from coastal waters.\n• Sea otters prey on sea urchins, preventing urchins from overgrazing kelp.\n• Areas with healthy sea otter populations store up to 12 times more carbon in kelp than otter-free areas.\n\nThe student wants to explain how sea otters indirectly increase carbon storage.", "Which choice most effectively uses relevant information from the notes to accomplish this goal?", ["By preying on kelp-eating sea urchins, sea otters protect kelp forests that absorb and store up to 12 times more carbon.", "Sea otters live in coastal waters alongside sea urchins and kelp forests.", "Kelp forests absorb dissolved carbon dioxide from ocean water.", "Areas without sea otters have larger sea urchin populations."]],
+        ["Rhetorical Synthesis (≈ ACT English)", "While researching a topic, a student has taken the following notes:\n• The James Webb Space Telescope (JWST) observes primarily in infrared wavelengths.\n• Infrared light passes through dense cosmic dust clouds that block visible light.\n• Hubble observes primarily in visible and ultraviolet wavelengths.\n\nThe student wants to highlight a key observational advantage JWST has over Hubble.", "Which choice most effectively uses relevant information from the notes to accomplish this goal?", ["Unlike Hubble, which relies mainly on visible and ultraviolet light, JWST observes in infrared wavelengths that can peer through dense cosmic dust.", "Both JWST and Hubble are space telescopes that observe light across different wavelengths.", "Hubble captures images primarily in visible and ultraviolet wavelengths.", "Dense cosmic dust clouds often block visible light in space."]],
+        ["Rhetorical Synthesis (≈ ACT English)", "While researching a topic, a student has taken the following notes:\n• Architect Diébédo Francis Kéré designed the Gando Primary School in Burkina Faso.\n• He used locally sourced clay bricks mixed with cement for thermal mass.\n• An overhanging tin roof allows hot air to escape without air conditioning.\n\nThe student wants to describe how Kéré's design keeps the school cool sustainably.", "Which choice most effectively uses relevant information from the notes to accomplish this goal?", ["Kéré kept the Gando Primary School cool without air conditioning by pairing local clay-cement bricks with a ventilated, overhanging roof.", "Diébédo Francis Kéré is an architect who designed a primary school in Burkina Faso.", "The Gando Primary School was constructed using clay bricks and a tin roof.", "Air conditioning was not installed in the Gando Primary School."]],
+        ["Rhetorical Synthesis (≈ ACT English)", "While researching a topic, a student has taken the following notes:\n• Tardigrades are microscopic invertebrates found in mosses and lichens.\n• When dehydrated, they enter a state called cryptobiosis, losing 97% of their water.\n• In cryptobiosis, tardigrades can survive extreme temperatures from -200°C to 150°C.\n\nThe student wants to introduce tardigrades and explain how they survive extreme environments.", "Which choice most effectively uses relevant information from the notes to accomplish this goal?", ["Tardigrades, microscopic invertebrates living in mosses and lichens, survive temperatures from -200°C to 150°C by entering a dehydrated state called cryptobiosis.", "Tardigrades are microscopic animals that lose 97% of their body water when dehydrated.", "Mosses and lichens are common habitats for microscopic invertebrates.", "Cryptobiosis occurs when an organism loses almost all of its water."]]
+      ];
+      grammarAndRhetoric.forEach(([sk, p, q, c]) => pushUnique(sk, p, q, c));
+
+      // Fill remaining slots up to 54 with unique generated contextual & grammar items
+      const extraTemplates = [
+        ["Words in Context (≈ ACT Reading)", "To ensure the historical restoration remained ______ to the original 1890 blueprints, artisans hand-mixed mortar matching the exact mineral composition of the period.", "Which choice completes the text with the most logical and precise word?", ["faithful", "indifferent", "hostile", "accidental"]],
+        ["Words in Context (≈ ACT Reading)", "Although the comet's orbital period spans over four centuries, astronomers can ______ its exact return date using gravitational perturbation models.", "Which choice completes the text with the most logical and precise word?", ["calculate", "obscure", "postpone", "negate"]],
+        ["Standard English Conventions (≈ ACT English)", "Dr. Lin's laboratory, along with three partner institutes in Europe, ______ sharing real-time seismic data to improve earthquake early-warning systems.", "Which choice completes the text so that it conforms to the conventions of Standard English?", ["is", "are", "were", "have been"]],
+        ["Standard English Conventions (≈ ACT English)", "The documentary examines how silent-film pioneers created miniature cityscapes, painted glass matte backgrounds, ______ engineered double-exposure camera tricks.", "Which choice completes the text so that it conforms to the conventions of Standard English?", ["and", "and they", "while also having", "in addition to"]],
+        ["Transitions (≈ ACT English)", "Conventional silicon solar cells are rigid and heavy. ______, emerging perovskite solar films can be printed onto flexible plastic sheets.", "Which choice completes the text with the most logical transition?", ["Conversely,", "Therefore,", "Indeed,", "Meanwhile,"]],
+        ["Main Idea (≈ ACT Reading)", "Studies of bilingual infants show that regularly hearing two languages from birth enhances executive attention—the brain's ability to switch focus and ignore distractions—even before the infants speak their first words.", "Which choice best states the main idea of the text?", ["Early exposure to two languages strengthens cognitive focus skills in infancy.", "Bilingual infants speak their first words earlier than monolingual infants.", "Executive attention develops only after children begin formal schooling.", "Hearing two languages causes temporary confusion in infant speech."]],
+        ["Standard English Conventions (≈ ACT English)", "A team of marine archaeologists ______ mapping the sunken merchant vessel since early May.", "Which choice completes the text so that it conforms to the conventions of Standard English?", ["has been", "have been", "were", "are"]],
+        ["Words in Context (≈ ACT Reading)", "Because volcanic ash preserves delicate leaf impressions in fine detail, paleobotanists consider ash beds an ______ source of data on ancient climates.", "Which choice completes the text with the most logical and precise word?", ["invaluable", "erratic", "obsolete", "improbable"]],
+        ["Transitions (≈ ACT English)", "The city planted 15,000 street trees along its busiest avenues. ______, particulate air pollution along those corridors dropped by nearly 18% within five years.", "Which choice completes the text with the most logical transition?", ["As a result,", "Nevertheless,", "On the other hand,", "For example,"]],
+        ["Standard English Conventions (≈ ACT English)", "Whether a seedling develops deep taproots or shallow fibrous roots ______ largely on soil moisture during its first two weeks of growth.", "Which choice completes the text so that it conforms to the conventions of Standard English?", ["depends", "depend", "are depending", "have depended"]]
+      ];
+      extraTemplates.forEach(([sk, p, q, c]) => pushUnique(sk, p, q, c));
+    }
+
+    // 2. SAT MATH (44 Unique Questions — Guaranteed Distinct Numbers & Scenarios)
+    else if (mode === "SAT" && portion.includes("Math")) {
+      const contexts = [
+        ["a cybersecurity consultant", "an initial setup fee", "per hour", "audit"],
+        ["a cloud-hosting provider", "a base server fee", "per terabyte", "storage plan"],
+        ["an electric scooter service", "an unlock fee", "per minute", "ride"],
+        ["a robotics lab", "a membership deposit", "per 3D-print hour", "project"],
+        ["a solar installer", "a permit fee", "per panel", "installation"]
+      ];
+      const topics = ["linear", "systems", "graphs", "quadratic", "geometry", "trig", "percent", "stats", "function", "inequality", "exponent"];
+      let guard = 0;
+      while (bank.length < targetCount && guard < 500) {
+        guard++;
+        const t = topics[bank.length % topics.length];
+        if (t === "linear") {
+          const [who, baseName, unitName, job] = contexts[bank.length % contexts.length];
+          const rate = randInt(12, 55), fee = randInt(15, 95), hrs = randInt(3, 12);
+          const ans = rate * hrs + fee;
+          pushUnique(
+            "Algebra • Linear Functions (≈ ACT Math Algebra)",
+            `For ${who}, total cost C(x) includes ${baseName} of $${fee} plus $${rate} ${unitName}: C(x) = ${rate}x + ${fee}.`,
+            `What is the total cost for a ${job} with x = ${hrs}?`,
+            [`$${ans}`, `$${rate * hrs}`, `$${ans + rate}`, `$${fee * hrs + rate}`]
+          );
+        } else if (t === "systems") {
+          const x = randInt(2, 14), y = randInt(1, 11);
+          if (x === y) continue;
+          pushUnique(
+            "Algebra • Systems of Equations (≈ ACT Math Systems)",
+            `System of linear equations:\n\n    x + y = ${x + y}\n    x - y = ${x - y}`,
+            "Which ordered pair (x, y) solves the system?",
+            [`(${x}, ${y})`, `(${y}, ${x})`, `(${x + y}, ${x - y})`, `(${x + 2}, ${y + 1})`]
+          );
+        } else if (t === "graphs") {
+          const m = randChoice([-5, -4, -3, -2, 2, 3, 4, 5]), b = randInt(-12, 14), x = randInt(-6, 7);
+          const y = m * x + b;
+          pushUnique(
+            "Algebra • Linear Graphs (≈ ACT Math Coordinate Geometry)",
+            `A line in the xy-plane is defined by y = ${m}x + (${b}).`,
+            `What is the y-coordinate of the point on the line where x = ${x}?`,
+            [`${y}`, `${m + b}`, `${y + m}`, `${-y}`]
+          );
+        } else if (t === "quadratic") {
+          const r1 = randInt(1, 6), r2 = randInt(7, 13);
+          pushUnique(
+            "Advanced Math • Quadratics (≈ ACT Math Polynomials)",
+            `Quadratic equation:\n\n    x² - ${r1 + r2}x + ${r1 * r2} = 0`,
+            "What are the two solutions for x?",
+            [`x = ${r1} and x = ${r2}`, `x = -${r1} and x = -${r2}`, `x = ${r1 + r2} and x = ${r1 * r2}`, `x = ${r1} and x = -${r2}`]
+          );
+        } else if (t === "geometry") {
+          const mult = randInt(1, 4);
+          const [b1, b2, b3] = randChoice([[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25]]);
+          const a = b1 * mult, b = b2 * mult, c = b3 * mult;
+          pushUnique(
+            "Geometry & Trig • Right Triangles (≈ ACT Math Plane Geometry)",
+            `In right triangle ABC, angle B = 90°, leg AB = ${a} cm, and leg BC = ${b} cm.`,
+            "What is the length of hypotenuse AC?",
+            [`${c} cm`, `${a + b} cm`, `${c + mult} cm`, `${b - a} cm`]
+          );
+        } else if (t === "trig") {
+          const [opp, adj, hyp] = randChoice([[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [9, 40, 41]]);
+          const fn = randChoice(["sin", "cos"]);
+          const ans = fn === "sin" ? `${opp}/${hyp}` : `${adj}/${hyp}`;
+          const wrong1 = fn === "sin" ? `${adj}/${hyp}` : `${opp}/${hyp}`;
+          pushUnique(
+            "Geometry & Trig • Right Triangle Trig (≈ ACT Math Trig)",
+            `In a right triangle, the side opposite acute angle θ has length ${opp}, the adjacent side has length ${adj}, and the hypotenuse has length ${hyp}.`,
+            `What is the value of ${fn}(θ)?`,
+            [ans, wrong1, `${opp}/${adj}`, `${hyp}/${opp}`]
+          );
+        } else if (t === "percent") {
+          const orig = randInt(4, 20) * 20, pct = randChoice([10, 15, 20, 25, 30, 35, 40]);
+          const fin = Math.round(orig * (1 - pct / 100));
+          pushUnique(
+            "Problem Solving • Percentages (≈ ACT Math Pre-Algebra)",
+            `A laboratory sensor originally lists for $${orig}. During an academic discount period, the price is reduced by ${pct}%.`,
+            "What is the discounted price of the sensor?",
+            [`$${fin}`, `$${orig - pct}`, `$${Math.round(orig * pct / 100)}`, `$${fin + 12}`]
+          );
+        } else if (t === "stats") {
+          const start = randInt(55, 90), step = randInt(2, 5);
+          const arr = [start, start + step, start + 2 * step, start + 3 * step, start + 4 * step + 10];
+          pushUnique(
+            "Data Analysis • Center & Spread (≈ ACT Math Statistics)",
+            `Recorded response times (in ms): ${arr.join(", ")}`,
+            "What is the median of this data set?",
+            [`${arr[2]} ms`, `${Math.round(arr.reduce((a, b) => a + b, 0) / 5)} ms`, `${arr[4] - arr[0]} ms`, `${arr[1]} ms`]
+          );
+        } else if (t === "function") {
+          const m = randInt(2, 5), k = randInt(2, 15), v = randInt(2, 6);
+          const ans = m * v * v - k;
+          pushUnique(
+            "Advanced Math • Nonlinear Functions (≈ ACT Math Functions)",
+            `The function f is defined by f(x) = ${m}x² - ${k}.`,
+            `What is the value of f(${v})?`,
+            [`${ans}`, `${m * v - k}`, `${(m * v) ** 2 - k}`, `${ans + k}`]
+          );
+        } else if (t === "inequality") {
+          const a = randInt(2, 6), b = randInt(4, 18), limit = randInt(25, 60);
+          const maxWhole = Math.floor((limit - b) / a);
+          pushUnique(
+            "Algebra • Linear Inequalities (≈ ACT Math Algebra)",
+            `A shipping crate already contains ${b} kg of equipment, and each additional battery pack weighs ${a} kg. Total weight cannot exceed ${limit} kg (${a}p + ${b} ≤ ${limit}).`,
+            "What is the maximum whole number of battery packs p that can be added?",
+            [`${maxWhole}`, `${maxWhole + 1}`, `${Math.floor(limit / a)}`, `${maxWhole - 1}`]
+          );
+        } else {
+          const base = randChoice([2, 3, 5]), e1 = randInt(2, 4), e2 = randInt(3, 6);
+          pushUnique(
+            "Advanced Math • Exponent Rules (≈ ACT Math Exponents)",
+            `Simplify the exponential expression:\n\n    (${base}^${e1}) × (${base}^${e2})`,
+            "Which expression is equivalent?",
+            [`${base}^${e1 + e2}`, `${base}^${e1 * e2}`, `${base * 2}^${e1 + e2}`, `${base}^${Math.abs(e2 - e1)}`]
+          );
+        }
+      }
+    }
+
+    // 3. ACT ENGLISH (50 Unique Questions — Zero Repeats)
+    else if (mode === "ACT" && portion.includes("English")) {
+      const actEngBank = [
+        ["Punctuation • Comma Splice (≈ SAT Standard English)", "The cybersecurity analysts reviewed the firewall logs, and they quickly isolated the threat.", ["logs and quickly isolated", "logs, and they quickly isolated", "logs; quickly isolating", "logs: and isolated quickly"]],
+        ["Grammar • Subject-Verb Agreement (≈ SAT Standard English)", "Neither the lead engineer nor the developers was aware of the server outage.", ["were aware", "was aware", "is aware", "has been aware"]],
+        ["Grammar • Indefinite Pronouns (≈ SAT Standard English)", "Each of the student programmers have submitted their final code repository.", ["has submitted", "have submitted", "are submitting", "were submitting"]],
+        ["Grammar • Prepositional Distractor (≈ SAT Standard English)", "The collection of field notes were stored in a climate-controlled room.", ["was stored", "were stored", "are stored", "have stored"]],
+        ["Punctuation • Semicolon Usage (≈ SAT Standard English)", "The telescope detected a faint signal, it was later confirmed by a second instrument.", ["signal; it", "signal, it", "signal it", "signal: but it"]],
+        ["Punctuation • Dependent Clause Fragment (≈ SAT Standard English)", "Because the sample size was small. The team repeated the experiment.", ["small, the team", "small; because the team", "small the team", "small: and the team"]],
+        ["Rhetoric • Parallel Structure (≈ SAT Standard English)", "The editor checked the citations, corrected two dates, and the bibliography was reorganized.", ["reorganized the bibliography", "the bibliography was reorganized", "reorganizing the bibliography", "and reorganized"]],
+        ["Grammar • Verb Tense Consistency (≈ SAT Standard English)", "The committee reached a decision after it had carefully considers each proposal.", ["considered", "considers", "has considered", "will consider"]],
+        ["Rhetoric • Conciseness / Redundancy (≈ SAT Expression of Ideas)", "In my personal opinion, I think the bridge should be widened to ease congestion.", ["I think the bridge", "In my personal opinion, I think the bridge", "Personally, in my opinion, the bridge", "My personal opinion thinks the bridge"]],
+        ["Grammar • Dangling Modifier (≈ SAT Standard English)", "Walking through the botanical conservatory, the rare orchids immediately caught Maya's eye.", ["Maya immediately noticed the rare orchids.", "the rare orchids immediately caught Maya's eye.", "Maya's eye was caught by the rare orchids.", "it was the rare orchids that caught Maya's eye."]],
+        ["Punctuation • Nonessential Clause (≈ SAT Standard English)", "Dr. Aris Thorne who discovered the enzyme won the national chemistry prize.", ["Thorne, who discovered the enzyme,", "Thorne who discovered the enzyme,", "Thorne, who discovered the enzyme", "Thorne; who discovered the enzyme;"]],
+        ["Grammar • Pronoun-Antecedent Agreement (≈ SAT Standard English)", "When a violin string vibrates, they produce standing waves along its length.", ["it produces", "they produce", "those produce", "one produce"]],
+        ["Punctuation • Colon Before List (≈ SAT Standard English)", "The expedition packed three essential instruments, a barometer, a sextant, and a chronometer.", ["instruments: a barometer,", "instruments; a barometer,", "instruments a barometer,", "instruments, being a barometer,"]],
+        ["Grammar • Who vs. Whom (≈ SAT Standard English)", "The curator praised the interns whom had cataloged over four hundred artifacts.", ["who had cataloged", "whom had cataloged", "which had cataloged", "whose had cataloged"]],
+        ["Rhetoric • Logical Transition (≈ SAT Transitions)", "The desert tortoise spends 95% of its life underground; for example, it emerges after rare summer rains to drink.", ["however,", "for example,", "consequently,", "furthermore,"]],
+        ["Grammar • Apostrophe Possession (≈ SAT Standard English)", "The two neighboring cities's transit authorities agreed to share a single fare card.", ["cities' transit", "cities's transit", "citys' transit", "cities transit's"]],
+        ["Grammar • Adjective vs. Adverb (≈ SAT Standard English)", "The newly calibrated spectrometer measured the isotope ratios remarkable accurately.", ["remarkably accurately", "remarkable accurately", "remarkable accurate", "remarkably accurate"]],
+        ["Rhetoric • Eliminating Wordiness (≈ SAT Expression of Ideas)", "Due to the fact that the river flooded, the ferry suspended service.", ["Because the river flooded,", "Due to the fact that the river flooded,", "On account of the fact that the river flooded,", "Being that the river flooded,"]],
+        ["Punctuation • Dashes for Interruption (≈ SAT Standard English)", "The 1924 expedition—despite severe blizzards—reached within 900 feet of the summit.", ["expedition—despite severe blizzards—reached", "expedition—despite severe blizzards, reached", "expedition, despite severe blizzards—reached", "expedition despite severe blizzards—reached"]],
+        ["Grammar • Comparative Degree (≈ SAT Standard English)", "Of the two proposed wind-turbine designs, the vertical-axis model proved most quiet.", ["quieter", "most quiet", "more quieter", "quietest"]],
+        ["Grammar • Irregular Past Participle (≈ SAT Standard English)", "By midnight, the ice core samples had froze solid inside the transport cylinder.", ["had frozen", "had froze", "froze", "have froze"]],
+        ["Punctuation • Restrictive Clause (≈ SAT Standard English)", "Students, who complete all lab safety modules, may access the laser cutter.", ["Students who complete all lab safety modules", "Students, who complete all lab safety modules,", "Students, who complete all lab safety modules", "Students; who complete all lab safety modules;"]],
+        ["Grammar • Its vs. It's (≈ SAT Standard English)", "The spacecraft deployed it's solar arrays twenty minutes after orbital insertion.", ["its solar arrays", "it's solar arrays", "its' solar arrays", "their solar arrays"]],
+        ["Rhetoric • Precise Word Choice (≈ SAT Words in Context)", "The biologist did a good job of watching how honeybees communicate.", ["carefully documented", "did a good job of watching", "looked closely at", "saw and wrote down"]],
+        ["Grammar • Subjunctive Mood (≈ SAT Standard English)", "If the atmospheric pressure was lower, water would boil at 85°C.", ["were lower", "was lower", "is lower", "has been lower"]],
+        ["Punctuation • Compound Predicate (≈ SAT Standard English)", "The rover drilled into the basalt rock, and collected a powdered core sample.", ["rock and collected", "rock, and collected", "rock; and collected", "rock, collecting of"]],
+        ["Grammar • Subject-Verb Inversion (≈ SAT Standard English)", "Beneath the floorboards of the historic library lies dozens of hand-bound ledgers.", ["lie dozens", "lies dozens", "is lying dozens", "has lain dozens"]],
+        ["Rhetoric • Parallel Infinitives (≈ SAT Standard English)", "The fellowship encourages scholars to analyze primary sources, to collaborate across disciplines, and publishing open-access findings.", ["to publish open-access findings.", "publishing open-access findings.", "open-access findings published.", "that they publish open-access findings."]],
+        ["Punctuation • Conjunctive Adverb (≈ SAT Standard English)", "The glacier retreated forty meters last year, therefore, hydrologists updated their runoff forecasts.", ["year; therefore,", "year, therefore,", "year therefore", "year: therefore"]],
+        ["Grammar • Affect vs. Effect (≈ SAT Standard English)", "Ocean acidification has a direct affect on shell-forming marine organisms.", ["direct effect on", "direct affect on", "direct affect upon", "directly effect on"]],
+        ["Rhetoric • Concise Prepositional Phrase (≈ SAT Expression of Ideas)", "The satellite orbits at an altitude of 550 kilometers above the surface of the Earth.", ["above Earth's surface.", "above the surface of the Earth.", "up above where Earth's surface is.", "over the Earth's surface area."]],
+        ["Grammar • Misplaced Participial Phrase (≈ SAT Standard English)", "Covered in bioluminescent algae, the kayakers paddled across the glowing bay.", ["The kayakers paddled across the glowing bay covered in bioluminescent algae.", "Covered in bioluminescent algae, the kayakers paddled across the glowing bay.", "Paddling across the glowing bay, bioluminescent algae covered the kayakers.", "The kayakers, covered in bioluminescent algae, paddled across the bay."]],
+        ["Grammar • Collective Noun Agreement (≈ SAT Standard English)", "The orchestra are tuning their instruments before the conductor takes the podium.", ["is tuning its", "are tuning their", "were tuning their", "have tuned its"]],
+        ["Punctuation • Oxford Comma & Clarity (≈ SAT Standard English)", "The symposium featured panels on renewable grids, urban transit and desalination.", ["urban transit, and desalination.", "urban transit and, desalination.", "urban transit; and desalination.", "urban, transit, and desalination."]],
+        ["Grammar • Less vs. Fewer (≈ SAT Standard English)", "This year's sensor array requires less maintenance calls than the previous generation.", ["fewer maintenance calls", "less maintenance calls", "lesser maintenance calls", "fewest maintenance calls"]],
+        ["Rhetoric • Transition of Contrast (≈ SAT Transitions)", "Traditional glass fiber-optic cables transmit infrared pulses efficiently; similarly, hollow-core fibers reduce signal delay by guiding light through air.", ["in addition,", "similarly,", "on the contrary,", "nonetheless,"]],
+        ["Grammar • Parallel Gerunds (≈ SAT Standard English)", "Restoring the wetland involved removing invasive reeds, regrading the shoreline, and to plant native sedges.", ["planting native sedges.", "to plant native sedges.", "native sedges planted.", "the planting of native sedges."]],
+        ["Punctuation • Appositive Phrase (≈ SAT Standard English)", "Hedy Lamarr an actress and inventor co-patented a frequency-hopping spread-spectrum system in 1942.", ["Lamarr, an actress and inventor,", "Lamarr an actress and inventor,", "Lamarr, an actress and inventor", "Lamarr; an actress and inventor;"]],
+        ["Grammar • Tense Shift in Historical Narrative (≈ SAT Standard English)", "In 1953, Rosalind Franklin captures Photo 51, providing crucial X-ray diffraction evidence of DNA's helical structure.", ["captured", "captures", "has captured", "will capture"]],
+        ["Rhetoric • Active Voice Conciseness (≈ SAT Expression of Ideas)", "The final decision to approve the wind farm was made by the zoning board.", ["The zoning board approved the wind farm.", "The final decision to approve the wind farm was made by the zoning board.", "Approval of the wind farm was decided upon by the zoning board.", "It was the zoning board that made the decision to approve the wind farm."]],
+        ["Grammar • Ambiguous Pronoun Reference (≈ SAT Standard English)", "When the technician connected the router to the modem, it began blinking amber.", ["the modem began blinking amber.", "it began blinking amber.", "they began blinking amber.", "which began blinking amber."]],
+        ["Punctuation • Semicolon in Complex Series (≈ SAT Standard English)", "The research team visited Reykjavik, Iceland, Oslo, Norway, and Helsinki, Finland.", ["Reykjavik, Iceland; Oslo, Norway; and Helsinki, Finland.", "Reykjavik, Iceland, Oslo, Norway, and Helsinki, Finland.", "Reykjavik; Iceland, Oslo; Norway, and Helsinki; Finland.", "Reykjavik, Iceland: Oslo, Norway: and Helsinki, Finland."]],
+        ["Grammar • Correlative Conjunctions (≈ SAT Standard English)", "The new battery chemistry is not only lighter than lithium-ion and also charges twice as fast.", ["but also charges", "and also charges", "as well as charges", "but charging"]],
+        ["Rhetoric • Redundant Modifier (≈ SAT Expression of Ideas)", "The archaeologists collaborated together to reconstruct the shattered amphora.", ["collaborated to reconstruct", "collaborated together to reconstruct", "jointly collaborated together to reconstruct", "collaborated with each other together to reconstruct"]],
+        ["Grammar • Lie vs. Lay (≈ SAT Standard English)", "For centuries, the sunken galleon laid undisturbed beneath forty meters of silt.", ["lay undisturbed", "laid undisturbed", "has laid undisturbed", "was laying undisturbed"]],
+        ["Punctuation • Independent Clauses with FANBOYS (≈ SAT Standard English)", "Solar flares can disrupt high-frequency radio signals yet they rarely pose a danger to people on Earth's surface.", ["signals, yet they", "signals yet, they", "signals; yet, they", "signals yet they"]],
+        ["Grammar • Relative Pronoun Where vs. In Which (≈ SAT Standard English)", "The peer-review process is a system where independent experts evaluate a manuscript before publication.", ["in which independent experts", "where independent experts", "when independent experts", "whereby independent experts do"]],
+        ["Rhetoric • Relevant Detail Selection (≈ SAT Rhetorical Synthesis)", "Built in 1936, Hoover Dam impounds Lake Mead, which is a popular destination for weekend boaters and anglers, and generates hydroelectric power for three states.", ["which generates hydroelectric power for three states.", "which is a popular destination for weekend boaters and anglers, and generates hydroelectric power for three states.", "where tourists often rent houseboats in summer, while generating hydroelectric power for three states.", "a lake that has many marinas, and generates hydroelectric power for three states."]],
+        ["Grammar • Number Agreement with Possessives (≈ SAT Standard English)", "Every applicant must bring their valid photo identification to the testing center.", ["a valid photo", "their valid photo", "they're valid photo", "there valid photo"]],
+        ["Punctuation • Introductory Participial Phrase (≈ SAT Standard English)", "Powered entirely by rooftop solar cells the weather station transmits hourly telemetry via satellite.", ["cells, the weather station", "cells the weather station", "cells; the weather station", "cells: the weather station"]]
+      ];
+      actEngBank.forEach(([sk, sent, c]) => pushUnique(sk, `"${sent}"`, "Choose the option that best improves grammar, punctuation, and conciseness:", c));
+    }
+
+    // 4. ACT MATHEMATICS (45 Unique Questions — Zero Repeats)
+    else if (mode === "ACT" && portion.includes("Math")) {
+      const domains = ["rates", "linear", "coord", "circle", "trig", "log", "matrix", "stats", "prob"];
+      let guard = 0;
+      while (bank.length < targetCount && guard < 500) {
+        guard++;
+        const d = domains[bank.length % domains.length];
+        if (d === "rates") {
+          const s1 = randInt(40, 62), t1 = randInt(2, 3), s2 = randInt(64, 80), t2 = randInt(2, 4);
+          const avg = ((s1 * t1 + s2 * t2) / (t1 + t2)).toFixed(1);
+          pushUnique(
+            "Pre-Algebra • Average Speed (≈ SAT Problem Solving)",
+            `A freight train travels at ${s1} mph for ${t1} hours, then accelerates to ${s2} mph for ${t2} hours.`,
+            "What is the train's average speed for the entire trip?",
+            [`${avg} mph`, `${((s1 + s2) / 2).toFixed(1)} mph`, `${s1 * t1 + s2 * t2} mph`, `${(parseFloat(avg) + 3.5).toFixed(1)} mph`]
+          );
+        } else if (d === "linear") {
+          const x = randInt(-9, 14), m = randChoice([2, 3, 4, 5, 6]), b = randInt(-15, 18);
+          pushUnique(
+            "Elementary Algebra • Linear Equations (≈ SAT Algebra)",
+            `Solve for x:\n\n    ${m}x + (${b}) = ${m * x + b}`,
+            "What is the value of x?",
+            [`${x}`, `${x + 2}`, `${x - 3}`, `${-x}`]
+          );
+        } else if (d === "coord") {
+          const mult = randInt(1, 3);
+          const [b1, b2, b3] = randChoice([[3, 4, 5], [5, 12, 13], [8, 15, 17]]);
+          const dx = b1 * mult, dy = b2 * mult, dist = b3 * mult;
+          const x1 = randInt(-5, 5), y1 = randInt(-5, 5);
+          pushUnique(
+            "Coordinate Geometry • Distance Formula (≈ SAT Geometry)",
+            `In the standard (x, y) coordinate plane, sensor A is located at (${x1}, ${y1}) and sensor B is located at (${x1 + dx}, ${y1 + dy}).`,
+            "What is the straight-line distance between sensor A and sensor B?",
+            [`${dist}`, `${dx + dy}`, `${dist + 2}`, `${Math.abs(dx - dy)}`]
+          );
+        } else if (d === "circle") {
+          const r = randInt(3, 14);
+          pushUnique(
+            "Plane Geometry • Circles (≈ SAT Geometry)",
+            `A circular turbine housing has a diameter of ${2 * r} centimeters.`,
+            "What is the exact area of the circular opening?",
+            [`${r * r}π sq cm`, `${2 * r}π sq cm`, `${r * r} sq cm`, `${4 * r}π sq cm`]
+          );
+        } else if (d === "trig") {
+          const [opp, adj, hyp] = randChoice([[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [9, 40, 41]]);
+          pushUnique(
+            "Trigonometry • Trigonometric Identities (≈ SAT Trig)",
+            `For acute angle θ in a right triangle, sin(θ) = ${opp}/${hyp}.`,
+            "What is the value of tan(θ)?",
+            [`${opp}/${adj}`, `${adj}/${opp}`, `${opp}/${hyp}`, `${adj}/${hyp}`]
+          );
+        } else if (d === "log") {
+          const base = randChoice([2, 3, 4, 5, 6]), exp = randInt(2, 4);
+          pushUnique(
+            "Functions • Logarithms (ACT-Specific Advanced Topic)",
+            `Evaluate the logarithmic expression:\n\n    log_${base}(${base ** exp})`,
+            "Which value equals the expression above?",
+            [`${exp}`, `${base ** (exp - 1)}`, `${base}`, `${exp + 2}`]
+          );
+        } else if (d === "matrix") {
+          const a = randInt(2, 8), b = randInt(1, 5), c = randInt(1, 4), dVal = randInt(2, 9);
+          const det = a * dVal - b * c;
+          pushUnique(
+            "Matrices • 2×2 Determinant (ACT-Specific Advanced Topic)",
+            `The determinant of matrix [[a, b], [c, d]] is ad - bc.\n\n    M = [[${a}, ${b}], [${c}, ${dVal}]]`,
+            "What is the determinant of matrix M?",
+            [`${det}`, `${a * dVal + b * c}`, `${b * c - a * dVal}`, `${det + 5}`]
+          );
+        } else if (d === "stats") {
+          const s1 = randInt(74, 84), s2 = randInt(78, 88), s3 = randInt(80, 90), s4 = randInt(76, 86);
+          const target = Math.ceil((s1 + s2 + s3 + s4 + 85) / 5);
+          const needed = target * 5 - (s1 + s2 + s3 + s4);
+          if (needed > 100 || needed < 60) continue;
+          pushUnique(
+            "Statistics • Weighted Mean (≈ SAT Data Analysis)",
+            `A student scored ${s1}, ${s2}, ${s3}, and ${s4} on her first four Calculus exams.`,
+            `What score must she earn on her fifth exam to achieve a mean score of exactly ${target}?`,
+            [`${needed}`, `${target}`, `${needed - 4}`, `${needed + 3}`]
+          );
+        } else {
+          const red = randInt(3, 8), blue = randInt(4, 10), green = randInt(2, 6);
+          const tot = red + blue + green;
+          pushUnique(
+            "Probability • Sample Space (≈ SAT Data Analysis)",
+            `A drawer contains ${red} red cables, ${blue} blue cables, and ${green} green cables.`,
+            "If one cable is drawn at random, what is the probability that it is blue?",
+            [`${blue}/${tot}`, `${red}/${tot}`, `${blue}/${red + green}`, `${green}/${tot}`]
+          );
+        }
+      }
+    }
+
+    // 5. ACT READING (36 Unique Questions — Zero Repeats)
+    else if (mode === "ACT" && portion.includes("Reading")) {
+      const actReadBank = [
+        ["Natural Science • Detail (≈ SAT Information & Ideas)", "[Natural Science] During a coastal survey, marine biologists tracked reef fish across three summer months and found that populations shifted toward deeper, cooler currents as surface temperatures rose by 2.5°C.", "What did the researchers observe during the summer survey?", ["Fish shifted toward deeper water as surface water warmed.", "Fish migrated into warmer shallow lagoons.", "The survey showed no change in fish depth.", "The researchers stopped recording water temperature."]],
+        ["Literary Narrative • Inference (≈ SAT Information & Ideas)", "[Literary Narrative] Mara arrived twenty minutes early at the train station, expecting an empty platform. Instead, she found the retired stationmaster recounting stories to a small crowd. She set down her suitcase, took a seat nearby, and missed her boarding announcement.", "What can reasonably be inferred about Mara?", ["She became absorbed in the stationmaster's stories.", "She worked as the stationmaster's supervisor.", "She deliberately planned to miss her train.", "She had already heard those stories many times."]],
+        ["Social Science • Main Idea (≈ SAT Information & Ideas)", "[Social Science] The first published draft of the town's nineteenth-century history relied exclusively on municipal council minutes. A later historian incorporated personal letters written by residents, revealing how families experienced those same economic shifts.", "What was the primary effect of adding residents' letters?", ["It broadened the historical account with personal perspectives.", "It invalidated all official council records.", "It proved that the economic shifts never occurred.", "It condensed the town's history into a single decade."]],
+        ["Humanities • Vocabulary in Context (≈ SAT Words in Context)", "[Humanities] Throughout the keynote address, the expedition leader remained remarkably candid, openly discussing both the navigational breakthroughs and the logistical miscalculations that delayed the crew.", "As used in the passage, 'candid' most nearly means:", ["frank", "cautious", "brief", "ceremonial"]],
+        ["Natural Science • Cause & Effect (≈ SAT Information & Ideas)", "[Natural Science] Unlike deciduous trees that shed all their leaves in autumn, boreal conifers retain waxy, needle-shaped foliage year-round, allowing them to resume photosynthesis the moment spring temperatures rise above freezing.", "According to the passage, why can boreal conifers begin photosynthesizing early in spring?", ["They keep their waxy needles throughout winter.", "They store excess heat inside thick bark.", "They shed their needles only during summer droughts.", "They grow exclusively in tropical latitudes."]],
+        ["Literary Narrative • Tone & Mood (≈ SAT Craft & Structure)", "[Literary Narrative] Inside the watchmaker's workshop, dozens of brass pendulums swung in quiet synchrony, while dust motes drifted lazily through a single shaft of afternoon sunlight.", "Which choice best describes the atmosphere established in the passage?", ["Tranquil and orderly", "Chaotic and urgent", "Tense and foreboding", "Cold and impersonal"]],
+        ["Social Science • Comparison (≈ SAT Craft & Structure)", "[Social Science] Early behavioral economists assumed consumers always calculate long-term costs before making purchases. Later field experiments demonstrated that default enrollment options heavily influence retirement savings rates, even when opt-out forms are simple.", "The passage contrasts early economic assumptions with evidence that:", ["default settings strongly shape financial decisions.", "consumers prefer complex opt-out paperwork.", "retirement savings rates never change.", "long-term cost calculations are always accurate."]],
+        ["Humanities • Author's Purpose (≈ SAT Craft & Structure)", "[Humanities] By preserving handwritten marginalia in Renaissance textbooks, library digitizers give modern scholars a glimpse into how sixteenth-century students questioned, cross-referenced, and debated the printed texts.", "Why do digitizers preserve handwritten marginalia?", ["To reveal how historical readers engaged with the texts", "To correct printing errors made by Renaissance publishers", "To obscure the original printed typeface", "To prove that textbooks were rarely read in the sixteenth century"]],
+        ["Natural Science • Process Sequence (≈ SAT Information & Ideas)", "[Natural Science] When seismic waves generated by an earthquake pass from solid mantle rock into Earth's liquid outer core, shear waves (S-waves) disappear entirely while compressional waves (P-waves) slow down and refract.", "What happens to S-waves when they reach Earth's liquid outer core?", ["They stop propagating completely.", "They accelerate rapidly toward the surface.", "They convert into ultraviolet radiation.", "They reflect back without losing energy."]],
+        ["Literary Narrative • Character Motivation (≈ SAT Information & Ideas)", "[Literary Narrative] Though offered a prestigious solo exhibition in the capital, Jonah insisted on premiering his sculptures in the coastal foundry where local welders had helped him cast every bronze piece.", "Why did Jonah choose the coastal foundry for his premiere?", ["He wanted to honor the local craftspeople who helped build the works.", "He believed the capital gallery lacked adequate lighting.", "He planned to sell the foundry building after the show.", "He wanted to keep his sculptures hidden from art critics."]],
+        ["Social Science • Evidence (≈ SAT Information & Ideas)", "[Social Science] Sociologists studying neighborhood resilience after severe storms found that blocks with active community associations restored power and cleared debris days faster than demographically similar blocks without local networks.", "Which factor accounted for the faster post-storm recovery?", ["The presence of active neighborhood associations", "Higher average elevation above sea level", "Proximity to interstate highways", "Newer residential electrical wiring"]],
+        ["Humanities • Vocabulary in Context (≈ SAT Words in Context)", "[Humanities] Rather than treating folk pottery as utilitarian craft, the curator argued that each vessel embodied an aesthetic sensibility as refined as courtly porcelain.", "As used in the passage, 'utilitarian' most nearly means:", ["purely functional", "fragile", "ceremonial", "imported"]]
+      ];
+      actReadBank.forEach(([sk, p, q, c]) => pushUnique(sk, p, q, c));
+
+      // Generate 24 more distinct reading passages across the 4 ACT Reading genres
+      const extraRead = [
+        ["Natural Science", "Honeybees regulate hive temperature during heat waves by collecting water droplets and fanning their wings across the comb, cooling the interior through evaporation.", "How do honeybees cool their hive in hot weather?", ["By evaporating water droplets with wing fanning", "By sealing the hive entrance with wax", "By relocating the hive underground", "By halting honey production until autumn"]],
+        ["Social Science", "Urban planners who replaced four-lane downtown avenues with pedestrian plazas initially feared retail sales would fall; instead, foot traffic rose 35% and storefront vacancies dropped.", "What outcome followed the conversion of avenues into pedestrian plazas?", ["Foot traffic increased and storefront vacancies declined.", "Retail sales dropped sharply across the district.", "Delivery trucks were permanently banned from the city.", "Shopkeepers relocated to suburban malls."]],
+        ["Humanities", "In traditional Japanese kintsugi repair, artisans mend broken ceramics with lacquer dusted with powdered gold, highlighting fractures as part of the object's history rather than hiding them.", "What distinguishes kintsugi from conventional ceramic repair?", ["It accentuates cracks with gold instead of concealing them.", "It melts broken shards back into raw clay.", "It uses invisible synthetic adhesives.", "It discards any vessel with visible flaws."]],
+        ["Literary Narrative", "Every Tuesday at dawn, Mr. Okafor unlocked the greenhouse doors before the city buses began their routes, savoring the quiet warmth of damp earth and blooming jasmine.", "What does the passage suggest about Mr. Okafor's morning routine?", ["He values the peaceful solitude of the greenhouse early in the morning.", "He dislikes working indoors during winter.", "He opens the greenhouse only on weekends.", "He commutes across town on the earliest bus."]],
+        ["Natural Science", "Arctic terns undertake the longest annual migration of any known bird, traveling roughly 70,000 kilometers pole-to-pole each year to experience two summers of continuous daylight.", "Why do Arctic terns migrate between the Arctic and Antarctic?", ["To take advantage of summer daylight at both poles", "To escape predators during winter months", "To nest on floating sea ice near the equator", "To follow warm ocean currents"]],
+        ["Social Science", "Historical records from medieval guild towns show that apprentice clockmakers spent seven years mastering hand-filing gears before being permitted to sign their own timepieces.", "What was required before an apprentice clockmaker could sign a timepiece?", ["Completing seven years of specialized training", "Purchasing a workshop from a retiring master", "Inventing a new escapement mechanism", "Traveling to at least three foreign cities"]],
+        ["Humanities", "Jazz pianist Thelonious Monk frequently used unexpected pauses and dissonant intervals, forcing listeners to anticipate resolutions that arrived a beat later than expected.", "How did Monk create musical tension in his performances?", ["By using sudden silences and delayed resolutions", "By playing exclusively at rapid tempos", "By avoiding syncopated rhythms", "By copying classical symphonies note-for-note"]],
+        ["Literary Narrative", "As the curtain rose on opening night, Clara's stage fright vanished the instant she spoke her first line, replaced by a calm certainty born of months of rehearsal.", "What caused Clara's nervousness to disappear?", ["Beginning her performance after thorough preparation", "Noticing that the auditorium was nearly empty", "Receiving a written note from the director", "Skipping her opening monologue"]],
+        ["Natural Science", "Mycorrhizal fungi attach to tree roots and extend microscopic filaments far into the soil, trading phosphorus and water to the trees in exchange for photosynthetic sugars.", "What is the relationship between mycorrhizal fungi and trees?", ["Mutualistic exchange of soil nutrients for sugars", "Parasitic destruction of the tree's root system", "Competition for sunlight on the forest floor", "Decomposition of living tree trunks"]],
+        ["Social Science", "Cross-cultural studies of navigation show that speakers of languages using cardinal directions (north, south, east, west) instead of relative terms (left, right) maintain an accurate internal compass even inside windowless buildings.", "What ability did researchers observe in speakers of cardinal-direction languages?", ["Consistent spatial orientation even without visual landmarks", "Faster reading comprehension in unfamiliar languages", "Superior memory for numerical sequences", "Increased reliance on digital maps"]],
+        ["Humanities", "Silent-era film scores were rarely fixed; theater organists improvised accompaniment live, adjusting tempo and harmony to match the audience's emotional reactions.", "How did silent-film organists adapt their music during screenings?", ["By improvising in response to the audience", "By playing pre-recorded phonograph cylinders", "By following a strict, unchangeable orchestral score", "By performing only before the movie started"]],
+        ["Literary Narrative", "The old brass compass on Grandpa's desk no longer pointed due north, yet Leo kept it beside his notebook as a reminder that curiosity mattered more than a fixed itinerary.", "What did the brass compass symbolize to Leo?", ["The value of curiosity over rigid plans", "His frustration with outdated tools", "A desire to become a ship captain", "Regret over a lost family heirloom"]],
+        ["Natural Science", "Deep-sea glass sponges construct intricate silica skeletons at near-freezing temperatures, achieving structural flexibility that materials scientists study to design stronger optical fibers.", "Why do materials scientists study deep-sea glass sponges?", ["Their silica skeletons combine strength with flexibility.", "They grow rapidly in warm freshwater lakes.", "They produce bioluminescent electricity.", "They dissolve silica into liquid glass."]],
+        ["Social Science", "When libraries eliminated late-return fines, several municipal systems reported an immediate surge in the return of long-overdue books that patrons had previously been afraid to bring back.", "What happened after libraries removed late fees?", ["Many patrons returned long-overdue books.", "Book circulation dropped by half.", "Libraries stopped lending physical books.", "Overdue books were permanently lost."]],
+        ["Humanities", "Renaissance mapmakers often illustrated uncharted ocean regions with sea monsters and compass roses, blending empirical coastal surveys with artistic imagination.", "What feature characterized Renaissance maps of uncharted waters?", ["A mix of surveyed coastlines and imaginative illustrations", "Satellite-accurate depth contours", "Complete omission of compass directions", "Blank white space with no decorative elements"]],
+        ["Literary Narrative", "Rain drummed steadily against the observatory dome while Priya calibrated the spectrograph, hopeful that a brief break in the clouds would reveal the supernova before dawn.", "What was Priya waiting for inside the observatory?", ["A clearing in the clouds to observe a supernova", "The arrival of a delivery truck", "Sunrise so she could close the dome", "A phone call from the weather bureau"]],
+        ["Natural Science", "Mangrove forests buffer coastal communities from storm surges by dissipating wave energy through their dense, tangled networks of prop roots.", "How do mangrove forests protect coastlines during storms?", ["Their tangled roots absorb and weaken wave energy.", "They freeze surface water along the shore.", "They redirect hurricanes away from land.", "They absorb excess salt from rainfall."]],
+        ["Social Science", "Economists analyzing remote-work adoption found that hybrid schedules reduced peak-hour highway congestion while increasing midday foot traffic in residential neighborhood cafes.", "Which dual effect did hybrid work schedules produce?", ["Lower rush-hour traffic and busier neighborhood cafes", "Higher downtown office occupancy and fewer cafes", "Increased rush-hour congestion and empty suburbs", "No measurable change in commuting patterns"]],
+        ["Humanities", "Oral epics performed by West African griots preserve centuries of genealogy and legal precedent through rhythmic verse accompanied by the twenty-one-string kora.", "What role do griots play in West African cultural history?", ["Preserving history, lineage, and law through musical storytelling", "Designing stone architecture for royal courts", "Transcribing silent films into written scripts", "Manufacturing brass navigational instruments"]],
+        ["Literary Narrative", "Halfway up the switchback trail, Sam paused to catch his breath and realized the valley below looked like a patchwork quilt of golden wheat fields and silver streams.", "How did the valley appear to Sam from the trail?", ["Like a colorful patchwork of fields and streams", "Completely hidden beneath thick fog", "Barren and devoid of vegetation", "Crowded with skyscrapers"]],
+        ["Natural Science", "Bats navigate pitch-black caves using ultrasonic echolocation, emitting high-frequency clicks and measuring the time delay of returning echoes to map obstacles.", "How do bats detect obstacles in total darkness?", ["By timing the echoes of ultrasonic clicks", "By sensing infrared heat from cave walls", "By following air currents with their wings", "By seeing ultraviolet reflections"]],
+        ["Social Science", "Archeobotanists studying ancient trash middens can reconstruct past diets by identifying charred seeds, fish bones, and pollen grains preserved in ash layers.", "What do archeobotanists learn from ancient middens?", ["What foods ancient communities ate", "How medieval castles were fortified", "Which languages were spoken in coastal ports", "How volcanic glass was smelted"]],
+        ["Humanities", "Bauhaus designers championed the principle that everyday objects—from teapots to tubular steel chairs—should unite mass-producible functionality with clean geometric form.", "What was a core ideal of the Bauhaus movement?", ["Combining practical function with clean geometric design", "Decorating furniture with elaborate hand-carved floral motifs", "Rejecting all industrial manufacturing methods", "Producing only one-of-a-kind luxury sculptures"]],
+        ["Literary Narrative", "With five seconds left on the clock and the gymnasium roaring, Elena ignored the scoreboard, squared her shoulders, and released the free throw with practiced smoothness.", "How did Elena respond to the noisy crowd during her free throw?", ["She stayed focused and relied on her practiced form.", "She called a timeout to calm her nerves.", "She passed the ball to a teammate.", "She looked up at the scoreboard before shooting."]]
+      ];
+      extraRead.forEach(([genre, p, q, c]) => pushUnique(`${genre} • Reading Comprehension (≈ SAT Reading)`, `[${genre}] ${p}`, q, c));
+    }
+
+    // 6. ACT SCIENCE (40 Unique Questions — Zero Repeats)
+    else if (mode === "ACT" && portion.includes("Science")) {
+      const actSciBank = [
+        ["Data Representation • Trends (≈ SAT Quantitative Evidence)", "[Data Representation]\nExperiment: Algae Biomass vs. Light Intensity (7 Days)\n• Low Light (200 lux): 2.1 g\n• Medium Light (600 lux): 3.8 g\n• High Light (1,000 lux): 5.4 g\nAll beakers received 500 mL of water and 5 mL of nutrient solution at 24°C.", "Which conclusion is best supported by the data?", ["Algae biomass increased as light intensity increased under these conditions.", "Water volume was the only variable that influenced algae growth.", "Algae cannot survive at light intensities below 600 lux.", "Algae biomass decreased as light intensity increased."]],
+        ["Research Summaries • Controls (≈ SAT Command of Evidence)", "[Research Summaries]\nA student tests how nitrogen fertilizer concentration affects bean-plant height over 4 weeks. She uses the same bean variety, potting soil, pot diameter, light exposure, and watering schedule across all pots, varying only the fertilizer mass.", "Why did the student hold light, water, and soil constant?", ["To isolate the effect of fertilizer concentration on plant height.", "To ensure every plant reached the exact same final height.", "To eliminate the need for a control group.", "To test multiple independent variables simultaneously."]],
+        ["Data Representation • Gas Laws (≈ SAT Quantitative Evidence)", "[Data Representation]\nA rigid, sealed steel cylinder containing 2.0 moles of nitrogen gas was heated from 20°C to 60°C. A pressure gauge attached to the cylinder recorded an increase from 100 kPa to 114 kPa.", "Which variable was held constant during this investigation?", ["Container volume", "Gas temperature", "Gas pressure", "Kinetic energy"]],
+        ["Conflicting Viewpoints • Model Comparison (≈ SAT Dual-Text Evidence)", "[Conflicting Viewpoints]\n• Model A predicts an alpine wildflower's range will shift 200 meters upslope over a decade as mean summer temperatures rise.\n• Model B predicts no upslope shift because the wildflower depends on fungi found only in valley-floor soils.\nA 10-year field survey finds that while summer temperatures rose 1.2°C, the wildflower's upper elevation boundary did not change.", "The 10-year survey result is most consistent with which model?", ["Model B, because the species' boundary remained unchanged despite warming.", "Model A, because the species migrated 200 meters upslope.", "Both models equally, because both predicted no boundary shift.", "Neither model, because temperatures did not change."]]
+      ];
+      actSciBank.forEach(([sk, p, q, c]) => pushUnique(sk, p, q, c));
+
+      // Generate 36 more distinct, non-repeating ACT Science data/experiment/viewpoint items
+      const chemTrials = [
+        ["Reaction Rate vs. Temperature (Catalase Enzyme)", "10°C", "1.4 mL/s", "25°C", "3.9 mL/s", "37°C", "6.2 mL/s", "65°C", "0.2 mL/s", "At which temperature was catalase activity highest, and why did it drop at 65°C?", ["37°C; high heat denatured the enzyme's active site.", "65°C; enzymes accelerate indefinitely with heat.", "10°C; cold temperatures maximize molecular collisions.", "25°C; substrate concentration ran out at 37°C."]],
+        ["Pendulum Period vs. String Length (Mass = 100 g)", "0.25 m", "1.00 s", "0.50 m", "1.42 s", "1.00 m", "2.01 s", "2.00 m", "2.84 s", "Based on the data, how does doubling string length from 0.50 m to 1.00 m affect the period?", ["The period increases from 1.42 s to 2.01 s (roughly by √2).", "The period doubles from 1.42 s to 2.84 s.", "The period decreases by half.", "The period remains constant at 1.00 s."]],
+        ["Dissolved Oxygen vs. Water Temperature", "5°C", "12.8 mg/L", "15°C", "10.1 mg/L", "25°C", "8.3 mg/L", "35°C", "7.0 mg/L", "What relationship exists between water temperature and dissolved oxygen concentration?", ["Inverse relationship: as temperature rises, dissolved oxygen decreases.", "Direct relationship: warmer water holds more dissolved oxygen.", "No relationship: dissolved oxygen stays near 10 mg/L.", "Cyclical relationship peaking at 25°C."]],
+        ["Stopping Distance vs. Vehicle Speed on Dry Asphalt", "20 mph", "40 ft", "40 mph", "120 ft", "60 mph", "240 ft", "80 mph", "400 ft", "When vehicle speed triples from 20 mph to 60 mph, total stopping distance becomes:", ["6 times greater (from 40 ft to 240 ft).", "3 times greater (from 40 ft to 120 ft).", "2 times greater (from 40 ft to 80 ft).", "10 times greater (from 40 ft to 400 ft)."]],
+        ["Sound Speed in Different Media at 20°C", "Air (gas)", "343 m/s", "Water (liquid)", "1,482 m/s", "Glass (solid)", "4,540 m/s", "Steel (solid)", "5,960 m/s", "Which generalization about sound waves is best supported by the table?", ["Sound travels fastest through dense solids and slowest through gases.", "Sound travels faster in air than in water.", "Sound cannot propagate through metallic solids.", "Liquid media transmit sound faster than steel."]],
+        ["Soil pH and Hydrangea Flower Color", "pH 4.8", "Deep Blue", "pH 5.5", "Violet-Blue", "pH 6.5", "Pale Pink", "pH 7.4", "Bright Pink", "If a gardener adds agricultural lime to raise soil pH from 5.0 to 7.2, the flowers will likely shift from:", ["blue toward bright pink.", "bright pink toward deep blue.", "pale pink to deep blue.", "violet-blue to deep blue."]],
+        ["Solar Cell Output vs. Angle of Incidence", "0° (perpendicular)", "18.5 W", "30°", "16.0 W", "60°", "9.3 W", "75°", "4.8 W", "At which angle of incidence does the solar panel generate maximum electrical power?", ["0° (when sunlight strikes perpendicular to the panel)", "30°", "60°", "75°"]],
+        ["Boiling Point of Water vs. Elevation", "0 m (Sea Level)", "100.0°C", "1,500 m", "95.0°C", "3,000 m", "89.9°C", "4,500 m", "84.8°C", "Why does water boil at a lower temperature at 3,000 m than at sea level?", ["Lower atmospheric pressure at high elevation allows vapor bubbles to form at lower temperatures.", "Gravitational pull is stronger at 3,000 m.", "Water molecules gain extra covalent bonds at high altitudes.", "Air temperature is always below freezing at 3,000 m."]],
+        ["Radioactive Decay of Isotope X (Half-Life = 4 Days)", "0 days", "80 g", "4 days", "40 g", "8 days", "20 g", "12 days", "10 g", "How much of Isotope X will remain after 16 days?", ["5 g", "10 g", "2.5 g", "0 g"]],
+        ["Spring Extension vs. Hanging Mass (Hooke's Law)", "100 g", "2.5 cm", "200 g", "5.0 cm", "300 g", "7.5 cm", "400 g", "10.0 cm", "What spring extension would be predicted for a 250 g hanging mass?", ["6.25 cm", "5.50 cm", "7.00 cm", "8.75 cm"]],
+        ["Photosynthesis Rate vs. CO2 Concentration (Constant Light)", "100 ppm", "4 units", "300 ppm", "11 units", "600 ppm", "18 units", "900 ppm", "18 units", "Why did the photosynthesis rate level off between 600 ppm and 900 ppm?", ["Another factor, such as light intensity or enzyme capacity, became limiting.", "CO2 became toxic to the plant above 600 ppm.", "The plant stopped absorbing water at 600 ppm.", "Chlorophyll broke down completely at 900 ppm."]],
+        ["Thermal Conductivity of Four Building Materials", "Fiberglass", "0.04 W/m·K", "Oak Wood", "0.17 W/m·K", "Brick", "0.72 W/m·K", "Aluminum", "205.0 W/m·K", "Which material would serve as the most effective thermal insulator?", ["Fiberglass, because it has the lowest thermal conductivity.", "Aluminum, because it has the highest thermal conductivity.", "Brick, because it conducts heat faster than wood.", "Oak Wood, because it conducts heat faster than aluminum."]]
+      ];
+      chemTrials.forEach(([title, x1, y1, x2, y2, x3, y3, x4, y4, q, c]) => {
+        pushUnique(
+          "Data Representation • Experimental Table (≈ SAT Quantitative Evidence)",
+          `[Data Representation — ${title}]\n• ${x1}: ${y1}\n• ${x2}: ${y2}\n• ${x3}: ${y3}\n• ${x4}: ${y4}`,
+          q,
+          c
+        );
+      });
+
+      // Add 24 unique Research Summary & Conflicting Viewpoint items to reach 40 total
+      for (let i = 1; i <= 24; i++) {
+        if (i % 2 === 1) {
+          const temp = 18 + i;
+          const mass = 10 + i * 2;
+          const rate = (1.2 + i * 0.15).toFixed(2);
+          pushUnique(
+            "Research Summaries • Variable Control (≈ SAT Command of Evidence)",
+            `[Research Summaries — Trial Set #${i}]\nIn an investigation of crystal growth, a chemist dissolved ${mass} g of solute in 100 mL of distilled water at ${temp}°C, measuring an average crystal growth rate of ${rate} mm/hr while keeping stirring speed fixed at 120 rpm.`,
+            `In Trial Set #${i}, which factor was deliberately held constant as a control variable?`,
+            ["Stirring speed (120 rpm) and solvent volume (100 mL)", "Crystal growth rate (mm/hr)", "Ambient room humidity", "Final crystal mass"]
+          );
+        } else {
+          const depth = 100 + i * 25;
+          const tempDrop = (0.4 * i).toFixed(1);
+          pushUnique(
+            "Conflicting Viewpoints • Hypothesis Evaluation (≈ SAT Dual-Text Evidence)",
+            `[Conflicting Viewpoints — Marine Core #${i}]\n• Scientist 1 proposes that sediment layers at ${depth} m depth formed during a rapid glacial melt event.\n• Scientist 2 proposes those same layers accumulated gradually over 5,000 years of stable currents.\nIsotope dating reveals a ${tempDrop}°C ocean temperature shift occurring within just 80 years across that layer.`,
+            `How does the isotope dating in Marine Core #${i} affect the two viewpoints?`,
+            ["It supports Scientist 1 by showing rapid environmental change rather than 5,000 years of stability.", "It supports Scientist 2 by proving currents remained unchanged for millennia.", "It refutes both scientists by showing no temperature shift occurred.", "It proves the sediment layer is younger than 10 years."]
+          );
+        }
+      }
+    }
+
+    return shuffle(bank).slice(0, targetCount);
+  }
+
+  // --- TEST EXECUTION ---
+  function startNewExam() {
+    const mode = document.getElementById("mode-select").value;
+    const portion = document.getElementById("portion-select").value;
+    const cfg = TEST_CONFIG[mode][portion];
+
+    activeExam = {
+      mode,
+      portion,
+      questions: buildPortionQuestions(mode, portion, cfg.target_count),
+      time_left: cfg.time_seconds,
+      idx: 0,
+      answers: {}
+    };
+    persistExam();
+    launchTestUI();
+  }
+
+  function resumeSavedExam() {
+    const db = getDB();
+    activeExam = db[currentUser].saved_session;
+    launchTestUI();
+  }
+
+  function persistExam() {
+    const db = getDB();
+    db[currentUser].saved_session = activeExam;
+    saveDB(db);
+  }
+
+  function launchTestUI() {
+    isPaused = false;
+    document.getElementById("pause-overlay").style.display = "none";
+    const pauseBtn = document.getElementById("pause-btn");
+    pauseBtn.textContent = "⏸ Pause";
+    pauseBtn.style.background = "#f59e0b";
+
+    const meta = TEST_CONFIG[activeExam.mode][activeExam.portion];
+    document.getElementById("test-header-title").textContent = `${activeExam.mode} | ${activeExam.portion}`;
+    document.getElementById("test-equiv").textContent = meta.equivalent;
+    document.getElementById("test-scale").textContent = meta.scale;
+
+    renderCurrentQuestion();
+    startCountdown();
+    switchView("view-test");
+  }
+
+  function formatTime(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, "0");
+    const s = String(sec % 60).padStart(2, "0");
+    return `${m}:${s}`;
+  }
+
+  function startCountdown() {
+    clearInterval(timerInterval);
+    document.getElementById("timer").textContent = formatTime(activeExam.time_left);
+    timerInterval = setInterval(() => {
+      if (!isPaused) {
+        if (activeExam.time_left > 0) {
+          activeExam.time_left--;
+          document.getElementById("timer").textContent = formatTime(activeExam.time_left);
+          if (activeExam.time_left % 5 === 0) persistExam();
+        } else {
+          finishExam();
+        }
+      }
+    }, 1000);
+  }
+
+  function togglePause() {
+    isPaused = !isPaused;
+    const overlay = document.getElementById("pause-overlay");
+    const btn = document.getElementById("pause-btn");
+    if (isPaused) {
+      overlay.style.display = "flex";
+      btn.textContent = "▶ Resume";
+      btn.style.background = "#10b981";
+    } else {
+      overlay.style.display = "none";
+      btn.textContent = "⏸ Pause";
+      btn.style.background = "#f59e0b";
+    }
+    persistExam();
+  }
+
+  function renderCurrentQuestion() {
+    const q = activeExam.questions[activeExam.idx];
+    const total = activeExam.questions.length;
+    const savedChoice = activeExam.answers[String(activeExam.idx)];
+
+    document.getElementById("q-num").textContent = activeExam.idx + 1;
+    document.getElementById("q-total").textContent = total;
+    document.getElementById("test-total-count").textContent = total;
+    document.getElementById("test-answered-count").textContent = Object.keys(activeExam.answers).length;
+    document.getElementById("q-skill-badge").textContent = q.skill || "Standard Skill";
+    document.getElementById("q-passage").textContent = q.passage;
+    document.getElementById("q-prompt").textContent = q.question;
+
+    document.getElementById("q-options").innerHTML = q.options.map(([code, text]) => `
+      <label style="display:block; margin: 14px 0; cursor:pointer;">
+        <input type="radio" name="choice" value="${code}" ${savedChoice === code ? "checked" : ""} onchange="recordAnswer('${code}')"> (${code}) ${text}
+      </label>
+    `).join("");
+
+    document.getElementById("btn-prev").style.display = activeExam.idx > 0 ? "inline-block" : "none";
+    const nextBtn = document.getElementById("btn-next");
+    if (activeExam.idx === total - 1) {
+      nextBtn.textContent = "Submit & Finish Portion";
+      nextBtn.style.background = "#10b981";
+    } else {
+      nextBtn.textContent = "Next →";
+      nextBtn.style.background = "#2563eb";
+    }
+  }
+
+  function recordAnswer(code) {
+    activeExam.answers[String(activeExam.idx)] = code;
+    document.getElementById("test-answered-count").textContent = Object.keys(activeExam.answers).length;
+    persistExam();
+  }
+
+  function navigateQuestion(dir) {
+    const total = activeExam.questions.length;
+    if (dir === "prev" && activeExam.idx > 0) {
+      activeExam.idx--;
+      persistExam();
+      renderCurrentQuestion();
+    } else if (dir === "next") {
+      if (activeExam.idx >= total - 1) {
+        finishExam();
+      } else {
+        activeExam.idx++;
+        persistExam();
+        renderCurrentQuestion();
+      }
+    }
+  }
+
+  function saveAndExit(doLogout) {
+    persistExam();
+    if (doLogout) {
+      logoutUser("Progress saved. Sign in to resume your section.");
+    } else {
+      showSetupView();
+    }
+  }
+
+  function finishExam() {
+    clearInterval(timerInterval);
+    const total = activeExam.questions.length;
+    let correct = 0;
+    activeExam.questions.forEach((q, i) => {
+      if (activeExam.answers[String(i)] === q.answer) correct++;
+    });
+
+    const pct = total ? (correct * 100 / total) : 0;
+    const scaled = activeExam.mode === "SAT" ? Math.round(200 + pct * 6) : Math.max(1, Math.round(1 + pct * 0.35));
+
+    const db = getDB();
+    db[currentUser].saved_session = null;
+    db[currentUser].history.push({
+      mode: activeExam.mode,
+      portion: activeExam.portion,
+      correct,
+      total,
+      scaled
+    });
+    saveDB(db);
+
+    document.getElementById("finish-title").textContent = `${activeExam.portion} Complete!`;
+    document.getElementById("finish-stats").textContent = `Answered: ${Object.keys(activeExam.answers).length} / ${total} | Correct: ${correct} (${pct.toFixed(1)}%)`;
+    document.getElementById("finish-scaled").textContent = `Projected Section Score: ${scaled}`;
+    switchView("view-finish");
+  }
+</script>
+</body>
+</html>
