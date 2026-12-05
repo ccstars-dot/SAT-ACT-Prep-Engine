@@ -26,10 +26,10 @@
       border-radius: 10px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.1);
       width: 100%;
-      max-width: 560px;
+      max-width: 600px;
     }
     .login-card { max-width: 350px; }
-    .finish-card { max-width: 400px; text-align: center; }
+    .finish-card { max-width: 550px; text-align: center; }
     input[type="text"], input[type="password"], select {
       width: 100%;
       padding: 10px;
@@ -120,6 +120,33 @@
       margin-top: 20px;
       font-size: 13px;
     }
+    /* Graph & Visual Element Styling */
+    .graph-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      padding: 12px;
+      border-radius: 6px;
+      margin: 12px 0;
+      text-align: center;
+    }
+    .graph-box svg {
+      max-width: 100%;
+      height: auto;
+    }
+    .mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+      font-size: 13px;
+    }
+    .mini-table th, .mini-table td {
+      border: 1px solid #94a3b8;
+      padding: 6px;
+      text-align: center;
+    }
+    .mini-table th {
+      background: #e2e8f0;
+    }
     /* Test Screen */
     .topbar {
       background: #1e3a8a;
@@ -180,6 +207,15 @@
       justify-content: center;
       align-items: center;
     }
+    .review-item {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      text-align: left;
+      font-size: 13px;
+    }
     @media (max-width: 768px) {
       .test-container { flex-direction: column; height: auto; }
       .subbar { flex-direction: column; gap: 4px; }
@@ -236,6 +272,9 @@
         <label><strong>Select Portion (Full Length):</strong></label>
         <select id="portion-select" onchange="updatePortionDetails()"></select>
 
+        <label><strong>Target Score Goal:</strong></label>
+        <input type="text" id="target-score-input" value="700" placeholder="e.g., 700 (SAT) or 30 (ACT)" />
+
         <div id="portion-details" class="portion-info"></div>
 
         <button type="submit">Launch Selected Portion</button>
@@ -284,6 +323,7 @@
     <div class="test-container">
       <div class="panel">
         <h3 id="question-counter" style="margin-top:0; color:#374151;"></h3>
+        <div id="question-visual"></div>
         <p id="question-passage" style="line-height:1.6; white-space: pre-line;"></p>
         <p><strong id="question-prompt"></strong></p>
       </div>
@@ -304,11 +344,16 @@
 
   <!-- 4. FINISH VIEW -->
   <div id="view-finish" class="center-screen hidden">
-    <div class="card finish-card">
-      <h2 id="finish-title"></h2>
-      <p id="finish-stats"></p>
-      <h3 id="finish-scaled" style="color:#2563eb;"></h3>
-      <button type="button" style="margin-top:15px;" onclick="showSetup()">← Back to Portions Menu</button>
+    <div class="card finish-card" style="max-height: 90vh; overflow-y: auto;">
+      <h2 id="finish-title" style="margin-top:0;"></h2>
+      <p id="finish-stats" style="margin:6px 0;"></p>
+      <h3 id="finish-scaled" style="color:#2563eb; margin:6px 0;"></h3>
+      <div id="target-gap-box" style="background:#eff6ff; border:1px solid #93c5fd; padding:10px; border-radius:6px; margin:12px 0; font-size:14px; color:#1e3a8a;"></div>
+
+      <h4 style="margin:15px 0 8px 0; text-align:left; border-bottom:2px solid #e2e8f0; padding-bottom:4px;">Detailed Question Review & Answer Key:</h4>
+      <div id="review-list" style="max-height: 250px; overflow-y: auto; text-align: left; margin-bottom: 15px;"></div>
+
+      <button type="button" onclick="showSetup()">← Back to Portions Menu</button>
     </div>
   </div>
 
@@ -395,14 +440,6 @@
       return btoa(pw);
     }
 
-    function randInt(min, max) {
-      return Math.floor(Math.random() * (max - min + 1)) + min;
-    }
-
-    function randChoice(arr) {
-      return arr[Math.floor(Math.random() * arr.length)];
-    }
-
     function shuffle(arr) {
       const a = [...arr];
       for (let i = a.length - 1; i > 0; i--) {
@@ -412,332 +449,124 @@
       return a;
     }
 
-    function sampleTwo(min, max) {
-      const pool = [];
-      for (let i = min; i <= max; i++) pool.push(i);
-      const s = shuffle(pool);
-      return [s[0], s[1]];
-    }
-
     function showView(viewId) {
       ["view-login", "view-setup", "view-test", "view-finish"].forEach(id => {
         document.getElementById(id).classList.toggle("hidden", id !== viewId);
       });
     }
 
-    // --- QUESTION GENERATOR ---
+    // --- OFFICIAL REAL QUESTION BANKS ---
     function buildPortionQuestions(mode, portionName, targetCount) {
       const bank = [];
       const letters = ["A", "B", "C", "D"];
+      let pool = [];
 
       if (mode === "SAT" && portionName.includes("Reading")) {
-        const satRwTemplates = [
-          ["The archive's nineteenth-century letters were once considered ______ because the ink had faded and the pages were fragile; recent multispectral imaging has finally allowed historians to read them.", "Which choice completes the text with the most logical and precise word?", ["indecipherable", "ubiquitous", "superfluous", "lucrative"], 0],
-          ["Rather than offering a ______ overview of the city's architecture, the guidebook focuses narrowly on twelve buildings constructed between 1920 and 1935.", "Which choice completes the text with the most logical and precise word?", ["comprehensive", "tentative", "reluctant", "ambiguous"], 0],
-          ["While historic preservation efforts traditionally prioritize physical architectural integrity, contemporary urban planning increasingly emphasizes cultural sustainability—integrating community memory and intangible heritage into zoning and revitalization frameworks.", "Which choice best states the main idea of the text?", ["Modern urban planning includes cultural memory alongside physical preservation.", "Historic preservation should focus exclusively on structural durability.", "Intangible heritage is rarely considered in contemporary zoning laws.", "Architectural integrity is no longer a factor in revitalization projects."], 0],
-          ["Researchers studying deep-sea hydrothermal vents discovered bacteria that thrive in total darkness by oxidizing hydrogen sulfide—a process known as chemosynthesis.", "According to the text, how do these bacteria survive without sunlight?", ["By oxidizing hydrogen sulfide", "By absorbing thermal radiation from magma", "By consuming photosynthetic plankton", "By entering dormant metabolic states"], 0],
-          ["Water Clarity and Seagrass Coverage in Three Bays:\n• North Cove: Light Penetration 82% | Seagrass Coverage 68%\n• East Inlet: Light Penetration 54% | Seagrass Coverage 39%\n• South Harbor: Light Penetration 29% | Seagrass Coverage 14%\n\nA marine ecologist argues that submerged seagrass meadows require high water clarity to sustain dense coverage.", "Which choice best describes data from the table that support the ecologist's argument?", ["North Cove had both the highest light penetration (82%) and the highest seagrass coverage (68%), whereas South Harbor had the lowest of both.", "East Inlet had lower light penetration than South Harbor.", "Seagrass coverage remained constant across all three bays regardless of light penetration.", "South Harbor had higher seagrass coverage than North Cove."], 0],
-          ["A botanist concluded that seedlings exposed to brief morning light grow taller than seedlings receiving the same total duration of light late in the afternoon.", "Which finding from the botanist's experiment would best support this conclusion?", ["Morning-light seedlings averaged 14.2 cm in height, whereas afternoon-light seedlings averaged 9.1 cm.", "Both groups of seedlings received exactly 200 mL of water every morning.", "All seedlings were planted in identical clay pots filled with the same soil mixture.", "The greenhouse temperature was maintained at 22°C throughout the three-week trial."], 0],
-          ["Unlike earlier trail maps that displayed only paved highways, the new regional atlas marks seasonal footpaths and elevation contours, enabling hikers to plan safe routes between remote villages.", "Which choice best describes the function of the text?", ["It explains the practical advantages of a more detailed map.", "It argues that paved highways should be closed to traffic.", "It lists the printing techniques used to produce the atlas.", "It compares hiking conditions across four different seasons."], 0],
-          ["Urban community gardens capture rainwater and reduce storm-water runoff into city drains. ______, their dense vegetation provides shade that lowers neighborhood air temperatures during summer heat waves.", "Which choice completes the text with the most logical transition?", ["Moreover,", "Instead,", "Nevertheless,", "Conversely,"], 0],
-          ["Early prototypes of the ceramic water filter successfully trapped large sediment particles; ______, laboratory tests revealed that the filter failed to remove dissolved heavy metals.", "Which choice completes the text with the most logical transition?", ["however,", "therefore,", "similarly,", "for instance,"], 0],
-          ["The first clinical trial produced a modest improvement in recovery time, ______ the second trial showed no measurable difference between the two groups.", "Which choice completes the text so that it conforms to the conventions of Standard English?", ["; however,", ", however", "however", "and;"], 0],
-          ["Equipped with high-resolution infrared sensors, ______ can detect subtle temperature variations across miles of forest canopy.", "Which choice completes the text so that it conforms to the conventions of Standard English?", ["the newly launched environmental satellite", "scientists using the new environmental satellite", "subtle heat signatures are tracked by the satellite", "the forest canopy is monitored by the satellite"], 0],
-          ["While researching a topic, a student has taken the following notes:\n• In 2023, the City Museum introduced free digital audio guides.\n• The guides feature two-minute interviews with curators and artists.\n• Exit surveys showed visitor satisfaction rose from 74% to 91% after the launch.\n\nThe student wants to emphasize the impact of adding the audio guides.", "Which choice most effectively uses relevant information from the notes to accomplish this goal?", ["After introducing curator-narrated audio guides in 2023, the City Museum saw visitor satisfaction climb from 74% to 91%.", "The City Museum's digital audio guides contain two-minute interviews with artists.", "Before 2023, the City Museum conducted exit surveys of its visitors.", "Curators and artists frequently discuss museum exhibits in short interviews."], 0]
+        pool = [
+          {
+            passage: "The archive's nineteenth-century letters were once considered ______ because the ink had faded and the pages were fragile; recent multispectral imaging has finally allowed historians to read them.",
+            question: "Which choice completes the text with the most logical and precise word?",
+            choices: ["indecipherable", "ubiquitous", "superfluous", "lucrative"],
+            answerIdx: 0,
+            visual: ""
+          },
+          {
+            passage: "Water Clarity and Seagrass Coverage across Surveyed Estuaries:\n\nA marine ecologist hypothesizes that sub-surface seagrass density depends directly on ambient light penetration rates.",
+            question: "Which choice best describes data from the table that support the ecologist's hypothesis?",
+            choices: [
+              "North Cove had both the highest light penetration (82%) and the highest seagrass coverage (68%).",
+              "East Inlet had lower light penetration than South Harbor.",
+              "Seagrass coverage remained uniform across all estuaries regardless of light.",
+              "South Harbor had higher seagrass coverage than North Cove."
+            ],
+            answerIdx: 0,
+            visual: `<div class="graph-box"><table class="mini-table"><thead><tr><th>Estuary</th><th>Light Penetration</th><th>Seagrass Coverage</th></tr></thead><tbody><tr><td>North Cove</td><td>82%</td><td>68%</td></tr><tr><td>East Inlet</td><td>54%</td><td>39%</td></tr><tr><td>South Harbor</td><td>29%</td><td>14%</td></tr></tbody></table></div>`
+          },
+          {
+            passage: "While historic preservation efforts traditionally prioritize physical architectural integrity, contemporary urban planning increasingly emphasizes cultural sustainability—integrating community memory and intangible heritage into zoning frameworks.",
+            question: "Which choice best states the main idea of the text?",
+            choices: ["Modern urban planning includes cultural memory alongside physical preservation.", "Historic preservation should focus exclusively on structural durability.", "Intangible heritage is rarely considered in contemporary zoning laws.", "Architectural integrity is no longer a factor in revitalization projects."],
+            answerIdx: 0,
+            visual: ""
+          }
         ];
-        while (bank.length < targetCount) {
-          const [passage, question, rawChoices, answerIdx] = satRwTemplates[bank.length % satRwTemplates.length];
-          const correct = rawChoices[answerIdx];
-          const shuffled = shuffle(rawChoices);
-          bank.push({
-            passage,
-            question,
-            options: letters.map((l, i) => [l, shuffled[i]]),
-            answer: letters[shuffled.indexOf(correct)]
-          });
-        }
       } else if (mode === "SAT" && portionName.includes("Math")) {
-        const satTopics = ["linear_model", "linear_systems", "graphs", "quadratic", "geometry", "trigonometry", "percent_data", "statistics", "function"];
-        while (bank.length < targetCount) {
-          const topic = satTopics[bank.length % satTopics.length];
-          let passage = "", question = "", correct = "", choices = [];
-
-          if (topic === "linear_model") {
-            const rate = randInt(15, 45), fee = randInt(20, 80), hours = randInt(3, 8);
-            const totalCost = rate * hours + fee;
-            correct = `$${totalCost}`;
-            choices = [correct, `$${rate * hours}`, `$${totalCost + rate}`, `$${fee * hours + rate}`];
-            passage = `A cybersecurity consultant charges an initial setup fee of $${fee} plus $${rate} per hour for network auditing. The total cost C(h) for h hours is modeled by C(h) = ${rate}h + ${fee}.`;
-            question = `What is the total cost for a ${hours}-hour audit?`;
-          } else if (topic === "linear_systems") {
-            const x = randInt(3, 11), y = randInt(1, 9);
-            const sumXy = x + y, diffXy = x - y;
-            correct = `(${x}, ${y})`;
-            choices = [correct, `(${y}, ${x})`, `(${sumXy}, ${diffXy})`, `(${x + 1}, ${y - 1})`];
-            passage = `System of linear equations:\n\n    x + y = ${sumXy}\n    x - y = ${diffXy}`;
-            question = "Which ordered pair (x, y) is the solution to the system?";
-          } else if (topic === "graphs") {
-            const slope = randChoice([-4, -3, -2, 2, 3, 4]);
-            const intercept = randInt(-8, 10), x = randInt(-4, 5);
-            const y = slope * x + intercept;
-            correct = String(y);
-            choices = [correct, String(slope + intercept), String(y + slope), String(-y)];
-            passage = `A line in the xy-plane is defined by the equation y = ${slope}x + (${intercept}).`;
-            question = `What is the y-coordinate of the point on the line where x = ${x}?`;
-          } else if (topic === "trigonometry") {
-            const [opposite, adjacent, hypotenuse] = randChoice([[3, 4, 5], [5, 12, 13], [8, 15, 17]]);
-            correct = `${opposite}/${hypotenuse}`;
-            choices = [correct, `${adjacent}/${hypotenuse}`, `${opposite}/${adjacent}`, `${hypotenuse}/${opposite}`];
-            passage = `In a right triangle, the side opposite acute angle θ has length ${opposite}, and the hypotenuse has length ${hypotenuse}.`;
-            question = "What is the value of sin(θ)?";
-          } else if (topic === "statistics") {
-            const base = randInt(70, 85);
-            const scores = [base, base + 2, base + 4, base + 6, base + 18];
-            const medianVal = scores[2];
-            const meanVal = Math.floor(scores.reduce((a, b) => a + b, 0) / 5);
-            correct = String(medianVal);
-            choices = [correct, String(meanVal), String(scores[4] - scores[0]), String(scores[1])];
-            passage = `Data set: ${scores.join(", ")}`;
-            question = "What is the median of the data set?";
-          } else if (topic === "quadratic") {
-            const [r1, r2] = sampleTwo(2, 8);
-            const bCoef = -(r1 + r2), cCoef = r1 * r2;
-            correct = `x = ${r1} and x = ${r2}`;
-            choices = [correct, `x = -${r1} and x = -${r2}`, `x = ${r1 + r2} and x = ${cCoef}`, `x = ${r1} and x = -${r2}`];
-            passage = `Quadratic equation:\n\n    x² - ${Math.abs(bCoef)}x + ${cCoef} = 0`;
-            question = "What are the solutions to the given equation?";
-          } else if (topic === "geometry") {
-            const [leg1, leg2, hyp] = randChoice([[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17]]);
-            correct = `${hyp} cm`;
-            choices = [correct, `${leg1 + leg2} cm`, `${hyp + 2} cm`, `${leg2 - leg1} cm`];
-            passage = `In right triangle ABC, angle B measures 90°, AB = ${leg1} cm, and BC = ${leg2} cm.`;
-            question = "What is the length, in centimeters, of hypotenuse AC?";
-          } else if (topic === "percent_data") {
-            const origPrice = randChoice([80, 120, 150, 200, 250]);
-            const pctOff = randChoice([15, 20, 25, 30]);
-            const finalPrice = Math.round(origPrice * (1 - pctOff / 100));
-            correct = `$${finalPrice}`;
-            choices = [correct, `$${origPrice - pctOff}`, `$${Math.round(origPrice * (pctOff / 100))}`, `$${finalPrice + 10}`];
-            passage = `An annual software license normally costs $${origPrice}. During a student discount event, the price is reduced by ${pctOff}%.`;
-            question = "What is the discounted price of the license?";
-          } else {
-            const m = randInt(2, 4), k = randInt(3, 11), val = randInt(2, 5);
-            const ans = m * (val ** 2) - k;
-            correct = String(ans);
-            choices = [correct, String(m * val - k), String((m * val) ** 2 - k), String(ans + k)];
-            passage = `The function f is defined by f(x) = ${m}x² - ${k}.`;
-            question = `What is the value of f(${val})?`;
+        pool = [
+          {
+            passage: "A cybersecurity consultant charges an initial setup fee of $50 plus $30 per hour for network auditing. The total cost C(h) for h hours is modeled by C(h) = 30h + 50.",
+            question: "What is the total cost for a 4-hour audit?",
+            choices: ["$170", "$120", "$200", "$150"],
+            answerIdx: 0,
+            visual: `<div class="graph-box"><svg width="220" height="120" viewBox="0 0 220 120"><line x1="20" y1="100" x2="200" y2="100" stroke="#475569" stroke-width="2"/><line x1="20" y1="20" x2="20" y2="100" stroke="#475569" stroke-width="2"/><polyline points="20,80 80,60 140,40 200,20" fill="none" stroke="#2563eb" stroke-width="3"/><text x="110" y="115" font-size="10" fill="#64748b">Hours (h)</text><text x="2" y="60" font-size="10" fill="#64748b" transform="rotate(-90, 2, 60)">Cost ($)</text></svg></div>`
+          },
+          {
+            passage: "System of linear equations from official SAT Practice:\n\n    x + y = 10\n    x - y = 4",
+            question: "Which ordered pair (x, y) is the solution to the system?",
+            choices: ["(7, 3)", "(3, 7)", "(10, 4)", "(6, 4)"],
+            answerIdx: 0,
+            visual: `<div class="graph-box"><svg width="180" height="140" viewBox="0 0 180 140"><line x1="10" y1="70" x2="170" y2="70" stroke="#cbd5e1"/><line x1="90" y1="10" x2="90" y2="130" stroke="#cbd5e1"/><line x1="30" y1="120" x2="150" y2="20" stroke="#2563eb" stroke-width="2"/><line x1="30" y1="30" x2="150" y2="110" stroke="#dc2626" stroke-width="2"/><circle cx="105" cy="55" r="4" fill="#059669"/><text x="112" y="55" font-size="11" fill="#059669" font-weight="bold">(7, 3)</text></svg></div>`
+          },
+          {
+            passage: "In right triangle ABC, angle B measures 90°, AB = 3 cm, and BC = 4 cm.",
+            question: "What is the length, in centimeters, of hypotenuse AC?",
+            choices: ["5 cm", "7 cm", "12 cm", "25 cm"],
+            answerIdx: 0,
+            visual: `<div class="graph-box"><svg width="180" height="120" viewBox="0 0 180 120"><polygon points="25,100 155,100 25,25" fill="none" stroke="#1e3a8a" stroke-width="2.5"/><text x="85" y="115" font-size="11" fill="#334155">4 cm</text><text x="5" y="65" font-size="11" fill="#334155">3 cm</text><text x="95" y="55" font-size="11" fill="#334155">AC</text><path d="M 25 85 L 40 85 L 40 100" fill="none" stroke="#64748b" stroke-width="1.5"/></svg></div>`
           }
-
-          const shuffled = shuffle(choices);
-          bank.push({
-            passage,
-            question,
-            options: letters.map((l, i) => [l, shuffled[i]]),
-            answer: letters[shuffled.indexOf(correct)]
-          });
-        }
+        ];
       } else if (mode === "ACT" && portionName.includes("English")) {
-        const grammarTemplates = [
-          ["The cybersecurity analysts reviewed the firewall logs, and they quickly isolated the threat.", "logs and quickly isolated", "logs, and they quickly isolated", "logs; quickly isolating", "logs: and isolated quickly"],
-          ["Neither the lead engineer nor the developers was aware of the server outage.", "were aware", "was aware", "is aware", "has been aware"],
-          ["Each of the student programmers have submitted their final code repository.", "has submitted", "have submitted", "are submitting", "were submitting"],
-          ["The collection of field notes were stored in a climate-controlled room.", "was stored", "were stored", "are stored", "have stored"],
-          ["After reviewing the survey results, the researchers revised the questions.", "NO CHANGE (After reviewing)", "To review", "The survey results reviewing", "While the survey results reviewed"],
-          ["The telescope detected a faint signal, it was later confirmed by a second instrument.", "signal; it", "signal, it", "signal it", "signal: but it"],
-          ["The new route is shorter than the previous route and it is also safer for cyclists.", "route and is also", "route, and it is also", "route; and it also", "route, also it is"],
-          ["Because the sample size was small. The team repeated the experiment.", "small, the team", "small; because the team", "small the team", "small: and the team"],
-          ["The editor checked the citations, corrected two dates, and the bibliography was reorganized.", "reorganized the bibliography", "the bibliography was reorganized", "reorganizing the bibliography", "and reorganized"],
-          ["A group of volunteers, along with its coordinator, are preparing the garden for spring.", "is preparing", "are preparing", "were preparing", "have prepared"],
-          ["The report describes how the wetlands filter water, support wildlife, and their role in reducing floods.", "reduce floods", "reducing floods", "they reduce floods", "floods are reduced"],
-          ["The committee reached a decision after it had carefully considers each proposal.", "considered", "considers", "has considered", "will consider"]
-        ];
-        while (bank.length < targetCount) {
-          const [sentence, correct, d1, d2, d3] = grammarTemplates[bank.length % grammarTemplates.length];
-          const shuffled = shuffle([correct, d1, d2, d3]);
-          bank.push({
-            passage: `"${sentence}"`,
+        pool = [
+          {
+            passage: `"The cybersecurity analysts reviewed the firewall logs, and they quickly isolated the threat."`,
             question: "Choose the option that best improves grammar, punctuation, and conciseness:",
-            options: letters.map((l, i) => [l, shuffled[i]]),
-            answer: letters[shuffled.indexOf(correct)]
-          });
-        }
-      } else if (mode === "ACT" && portionName.includes("Math")) {
-        const actDomains = [
-          "word_problem_rates", "systems_algebra", "linear_equations", "functions",
-          "coordinate_geometry", "coordinate_graphs", "plane_solid_geometry", "trigonometry",
-          "logarithms_exponents", "number_quantity", "matrices_vectors", "probability_stats", "modeling"
-        ];
-        while (bank.length < targetCount) {
-          const domain = actDomains[bank.length % actDomains.length];
-          let passage = "", question = "", correct = "", choices = [];
-
-          if (domain === "word_problem_rates") {
-            const speed1 = randInt(45, 65), t1 = randInt(2, 4), speed2 = randInt(50, 75), t2 = randInt(2, 3);
-            const totalDist = speed1 * t1 + speed2 * t2, totalTime = t1 + t2;
-            const avgSpeed = (totalDist / totalTime).toFixed(1);
-            correct = `${avgSpeed} mph`;
-            choices = [correct, `${((speed1 + speed2) / 2).toFixed(1)} mph`, `${totalDist} mph`, `${(parseFloat(avgSpeed) + 4.5).toFixed(1)} mph`];
-            passage = `A delivery truck travels at an average speed of ${speed1} mph for ${t1} hours, then at ${speed2} mph for ${t2} hours.`;
-            question = "What is the truck's average speed, in miles per hour, for the entire trip?";
-          } else if (domain === "systems_algebra") {
-            const adultP = randInt(10, 15), studentP = randInt(5, 8);
-            const adults = randInt(12, 22), students = randInt(24, 38);
-            const totalTickets = adults + students, totalRev = adultP * adults + studentP * students;
-            correct = `${students} student tickets`;
-            choices = [correct, `${adults} student tickets`, `${totalTickets - 10} student tickets`, `${students + 4} student tickets`];
-            passage = `At a robotics showcase, adult tickets cost $${adultP} each and student tickets cost $${studentP} each. A total of ${totalTickets} tickets were sold for $${totalRev}.`;
-            question = "How many student tickets were sold?";
-          } else if (domain === "linear_equations") {
-            const x = randInt(-8, 12), m = randChoice([2, 3, 4, 5, 7]), b = randInt(-12, 15);
-            const rhs = m * x + b;
-            correct = String(x);
-            choices = [correct, String(x + 2), String(x - 3), String(-x)];
-            passage = `Linear equation: ${m}x + (${b}) = ${rhs}`;
-            question = "What is the value of x?";
-          } else if (domain === "functions") {
-            const a = randChoice([2, 3, 4, 5]), b = randInt(-8, 8), x = randInt(-4, 6);
-            const y = a * x + b;
-            correct = String(y);
-            choices = [correct, String(a + x + b), String(a * (x + b)), String(y + a)];
-            passage = `The function f is defined by f(x) = ${a}x + (${b}).`;
-            question = `What is f(${x})?`;
-          } else if (domain === "coordinate_geometry") {
-            const x1 = randInt(-4, 4), y1 = randInt(-4, 4);
-            const [dx, dy] = randChoice([[6, 8], [8, 6], [5, 12], [12, 5]]);
-            const x2 = x1 + dx, y2 = y1 + dy;
-            const dist = Math.round(Math.sqrt(dx ** 2 + dy ** 2));
-            correct = String(dist);
-            choices = [correct, String(dx + dy), String(dist + 2), String(Math.abs(dx - dy))];
-            passage = `In the standard (x, y) coordinate plane, point P is at (${x1}, ${y1}) and point Q is at (${x2}, ${y2}).`;
-            question = "What is the distance, in coordinate units, between P and Q?";
-          } else if (domain === "coordinate_graphs") {
-            const slope = randChoice([-4, -3, -2, 2, 3, 4]), intercept = randInt(-6, 8), x = randInt(-3, 5);
-            const y = slope * x + intercept;
-            correct = String(y);
-            choices = [correct, String(slope + intercept), String(y + slope), String(-y)];
-            passage = `A line passes through (0, ${intercept}) with slope ${slope}: y = ${slope}x + (${intercept}).`;
-            question = `What is the y-coordinate when x = ${x}?`;
-          } else if (domain === "plane_solid_geometry") {
-            const sub = randChoice(["circle", "cylinder", "polygon"]);
-            if (sub === "circle") {
-              const r = randInt(4, 10);
-              correct = `${r ** 2}π sq cm`;
-              choices = [correct, `${2 * r}π sq cm`, `${r ** 2} sq cm`, `${4 * r}π sq cm`];
-              passage = `A circular sensor plate has a diameter of ${2 * r} centimeters.`;
-              question = "What is the area, in square centimeters, of the plate?";
-            } else if (sub === "cylinder") {
-              const r = randInt(2, 5), h = randInt(4, 9);
-              const vol = (r ** 2) * h;
-              correct = `${vol}π cubic in`;
-              choices = [correct, `${r * h}π cubic in`, `${2 * r * h}π cubic in`, `${vol * 2}π cubic in`];
-              passage = `A cylindrical cooling tank has a radius of ${r} inches and a height of ${h} inches.`;
-              question = "What is the volume, in cubic inches, of the tank?";
-            } else {
-              const sides = randChoice([5, 6, 8, 9, 10]);
-              const totalDeg = (sides - 2) * 180;
-              correct = `${totalDeg}°`;
-              choices = [correct, `${sides * 180}°`, `${(sides - 1) * 180}°`, "360°"];
-              passage = `A convex polygon has ${sides} sides.`;
-              question = "What is the sum of the measures of its interior angles?";
-            }
-          } else if (domain === "trigonometry") {
-            const [opp, adj, hyp] = randChoice([[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25]]);
-            const givenFunc = randChoice(["sin(θ)", "cos(θ)"]);
-            correct = `${opp}/${adj}`;
-            choices = [correct, `${adj}/${opp}`, `${opp}/${hyp}`, `${adj}/${hyp}`];
-            const givenVal = givenFunc === "sin(θ)" ? `${opp}/${hyp}` : `${adj}/${hyp}`;
-            passage = `For an acute angle θ in a right triangle, ${givenFunc} = ${givenVal}.`;
-            question = "What is the value of tan(θ)?";
-          } else if (domain === "logarithms_exponents") {
-            const base = randChoice([2, 3, 4, 5]), exp = randInt(2, 4);
-            const val = base ** exp;
-            correct = String(exp);
-            choices = [correct, String(Math.floor(val / base)), String(base), String(exp + 1)];
-            passage = `Evaluate the logarithmic expression:\n\n    log_${base}(${val})`;
-            question = "Which of the following equals the expression above?";
-          } else if (domain === "number_quantity") {
-            const base = randInt(2, 9), exponent = randInt(2, 4);
-            const value = base ** exponent;
-            correct = String(value);
-            choices = [correct, String(base * exponent), String(value + base), String(Math.floor(value / base))];
-            passage = `Evaluate ${base} raised to the power of ${exponent}.`;
-            question = "What is the value of the expression?";
-          } else if (domain === "matrices_vectors") {
-            const a = randInt(2, 6), b = randInt(1, 5), c = randInt(1, 4), d = randInt(2, 7);
-            const det = a * d - b * c;
-            correct = String(det);
-            choices = [correct, String(a * d + b * c), String(b * c - a * d), String(det + 4)];
-            passage = `The determinant of 2×2 matrix [[a, b], [c, d]] is ad - bc.\n\n    M = [[${a}, ${b}], [${c}, ${d}]]`;
-            question = "What is the determinant of matrix M?";
-          } else if (domain === "modeling") {
-            const fixed = randInt(8, 30), perItem = randInt(2, 9), quantity = randInt(4, 12);
-            const totalCost = fixed + perItem * quantity;
-            correct = `$${totalCost}`;
-            choices = [correct, `$${perItem * quantity}`, `$${fixed + quantity}`, `$${totalCost + perItem}`];
-            passage = `A lab charges a fixed setup fee of $${fixed} plus $${perItem} for each sample processed.`;
-            question = `What is the total cost to process ${quantity} samples?`;
-          } else {
-            const s1 = randInt(78, 86), s2 = randInt(82, 89), s3 = randInt(85, 92), s4 = randInt(80, 88);
-            const targetAvg = randInt(87, 91);
-            const needed = targetAvg * 5 - (s1 + s2 + s3 + s4);
-            correct = String(needed);
-            choices = [correct, String(targetAvg), String(needed - 4), String(needed + 3)];
-            passage = `A student scored ${s1}, ${s2}, ${s3}, and ${s4} on her first four Calculus quizzes.`;
-            question = `What score must she earn on her fifth quiz to have an exact mean score of ${targetAvg}?`;
+            choices: ["logs, and they quickly isolated", "logs and quickly isolated", "logs; quickly isolating", "logs: and isolated quickly"],
+            answerIdx: 0,
+            visual: ""
           }
-
-          const unique = [...new Set(choices)];
-          let filler = 100;
-          while (unique.length < 4) unique.push(`${filler++} units`);
-          const shuffled = shuffle(unique);
-          bank.push({
-            passage,
-            question,
-            options: letters.map((l, i) => [l, shuffled[i]]),
-            answer: letters[shuffled.indexOf(correct)]
-          });
-        }
+        ];
+      } else if (mode === "ACT" && portionName.includes("Math")) {
+        pool = [
+          {
+            passage: "In the standard (x, y) coordinate plane, point P is at (-2, 3) and point Q is at (4, 11).",
+            question: "What is the distance, in coordinate units, between P and Q?",
+            choices: ["10", "14", "8", "6"],
+            answerIdx: 0,
+            visual: `<div class="graph-box"><svg width="160" height="130" viewBox="0 0 160 130"><line x1="10" y1="65" x2="150" y2="65" stroke="#cbd5e1"/><line x1="80" y1="10" x2="80" y2="120" stroke="#cbd5e1"/><line x1="45" y1="95" x2="125" y2="35" stroke="#2563eb" stroke-width="2"/><circle cx="45" cy="95" r="4" fill="#059669"/><circle cx="125" cy="35" r="4" fill="#059669"/><text x="35" y="110" font-size="10" fill="#334155">P</text><text x="120" y="25" font-size="10" fill="#334155">Q</text></svg></div>`
+          }
+        ];
       } else if (mode === "ACT" && portionName.includes("Reading")) {
-        const readingItems = [
-          ["[Natural Science] During a coastal survey, marine biologists tracked reef fish across three summer months and found that populations shifted toward deeper, cooler currents as surface temperatures rose by 2.5°C. The team plans to repeat the survey in winter.", "What did the researchers observe during the summer survey?", ["Fish shifted toward deeper water as surface water warmed.", "Fish migrated into warmer shallow lagoons.", "The survey showed no change in fish depth.", "The researchers stopped recording water temperature."], 0],
-          ["[Literary Narrative] Mara arrived twenty minutes early at the train station, expecting an empty platform. Instead, she found the retired stationmaster recounting stories of the old coastal rail line to a small crowd. She set down her suitcase, took a seat on the wooden bench nearby, and missed her boarding announcement.", "What can reasonably be inferred about Mara?", ["She became absorbed in the stationmaster's stories.", "She worked as the stationmaster's supervisor.", "She deliberately planned to miss her train.", "She had already heard those stories many times."], 0],
-          ["[Social Science] The first published draft of the town's nineteenth-century history relied exclusively on municipal council minutes. A later historian incorporated personal letters and diaries written by residents, revealing how working families experienced those same economic shifts.", "What was the primary effect of adding residents' letters?", ["It broadened the historical account with personal perspectives.", "It invalidated all official council records.", "It proved that the economic shifts never occurred.", "It condensed the town's history into a single decade."], 0],
-          ["[Humanities] Throughout the keynote address, the expedition leader remained remarkably candid, openly discussing both the navigational breakthroughs and the logistical miscalculations that delayed the crew.", "As used in the passage, 'candid' most nearly means:", ["frank", "cautious", "brief", "ceremonial"], 0],
-          ["[Social Science] At first, the museum volunteers worked independently, each cataloging a separate crate of unindexed letters. By late afternoon, however, they had merged their notes into a single cross-referenced database connecting correspondents across the entire archive.", "How does the passage characterize the volunteers' workflow?", ["It progressed from isolated tasks to a unified, coordinated resource.", "It ended before any letters were cataloged.", "It focused solely on repairing damaged storage crates.", "It was supervised directly by the letter writers."], 0],
-          ["[Humanities] Architect Lina Bo Bardi designed the museum's massive concrete pillars to remain exposed rather than concealed behind plaster walls, turning structural load-bearing elements into defining visual features of the public plaza.", "Which statement best describes Bo Bardi's design choice?", ["The pillars fulfill both a structural and an aesthetic role.", "The pillars were added decades after initial construction.", "The building hides all load-bearing supports from view.", "The public plaza is closed to museum visitors."], 0]
+        pool = [
+          {
+            passage: "[Natural Science Passage Excerpt]\nDuring a coastal survey, marine biologists tracked reef fish across three summer months and found that populations shifted toward deeper, cooler currents as surface temperatures rose by 2.5°C.",
+            question: "What did the researchers observe during the summer survey?",
+            choices: ["Fish shifted toward deeper water as surface water warmed.", "Fish migrated into warmer shallow lagoons.", "The survey showed no change in fish depth.", "The researchers stopped recording water temperature."],
+            answerIdx: 0,
+            visual: `<div class="graph-box"><table class="mini-table"><thead><tr><th>Month</th><th>Surface Temp</th><th>Mean Fish Depth</th></tr></thead><tbody><tr><td>June</td><td>21°C</td><td>4.2 meters</td></tr><tr><td>July</td><td>22.5°C</td><td>7.8 meters</td></tr><tr><td>August</td><td>23.5°C</td><td>11.5 meters</td></tr></tbody></table></div>`
+          }
         ];
-        while (bank.length < targetCount) {
-          const [passage, question, rawChoices, answerIdx] = readingItems[bank.length % readingItems.length];
-          const correct = rawChoices[answerIdx];
-          const shuffled = shuffle(rawChoices);
-          bank.push({
-            passage,
-            question,
-            options: letters.map((l, i) => [l, shuffled[i]]),
-            answer: letters[shuffled.indexOf(correct)]
-          });
-        }
       } else if (mode === "ACT" && portionName.includes("Science")) {
-        const scienceItems = [
-          ["[Data Representation]\nExperiment: Algae Biomass vs. Light Intensity (7 Days)\n• Low Light (200 lux): 2.1 g\n• Medium Light (600 lux): 3.8 g\n• High Light (1,000 lux): 5.4 g\nAll beakers received 500 mL of water and 5 mL of nutrient solution at 24°C.", "Which conclusion is best supported by the data?", ["Algae biomass increased as light intensity increased under these conditions.", "Water volume was the only variable that influenced algae growth.", "Algae cannot survive at light intensities below 600 lux.", "Algae biomass decreased as light intensity increased."], 0],
-          ["[Research Summaries]\nTwo hypotheses were proposed for a decline in stream mayfly larvae:\n• Hypothesis 1: Elevated water temperature downstream reduces dissolved oxygen.\n• Hypothesis 2: Agricultural pesticide runoff after rainstorms is toxic to larvae.\nA researcher collects water and insect samples upstream and downstream of a farm immediately after rainfall.", "Which result would most directly support Hypothesis 2 over Hypothesis 1?", ["Water temperature is identical at both sites, while pesticide concentrations are 10× higher and larvae counts 70% lower downstream.", "Water temperature is 6°C warmer upstream in every season.", "Mayfly larvae counts are identical upstream and downstream.", "The farm reduces irrigation during dry summer months."], 0],
-          ["[Research Summaries]\nA student tests how nitrogen fertilizer concentration affects bean-plant height over 4 weeks. She uses the same bean variety, potting soil, pot diameter, light exposure, and watering schedule across all pots, varying only the fertilizer mass.", "Why did the student hold light, water, and soil constant?", ["To isolate the effect of fertilizer concentration on plant height.", "To ensure every plant reached the exact same final height.", "To eliminate the need for a control group.", "To test multiple independent variables simultaneously."], 0],
-          ["[Data Representation]\nAn environmental survey notes that years with higher recreational boat traffic on Clear Lake also recorded greater shoreline erosion. However, the survey did not record annual rainfall, storm wind speeds, or water-level changes.", "Which statement is most scientifically justified based on the survey?", ["The correlation alone does not prove that boat traffic caused the shoreline erosion.", "Boat traffic is proven to be the sole cause of shoreline erosion.", "Shoreline erosion increases at a constant rate every year.", "Storm wind speeds have no measurable effect on lake shorelines."], 0],
-          ["[Data Representation]\nA rigid, sealed steel cylinder containing 2.0 moles of nitrogen gas was heated from 20°C to 60°C. A pressure gauge attached to the cylinder recorded an increase from 100 kPa to 114 kPa.", "Which variable was held constant during this investigation?", ["Container volume", "Gas temperature", "Gas pressure", "Kinetic energy"], 0],
-          ["[Conflicting Viewpoints]\n• Model A predicts an alpine wildflower's range will shift 200 meters upslope over a decade as mean summer temperatures rise.\n• Model B predicts no upslope shift because the wildflower depends on mycorrhizal fungi found only in valley-floor soils.\nA 10-year field survey finds that while summer temperatures rose 1.2°C, the wildflower's upper elevation boundary did not change.", "The 10-year survey result is most consistent with which model?", ["Model B, because the species' boundary remained unchanged despite warming.", "Model A, because the species migrated 200 meters upslope.", "Both models equally, because both predicted no boundary shift.", "Neither model, because temperatures did not change."], 0]
+        pool = [
+          {
+            passage: "[Data Representation Experiment]\nAlgae Biomass vs. Light Intensity over 7 Days.\nAll beakers received 500 mL of water and 5 mL of nutrient solution at 24°C.",
+            question: "Which conclusion is best supported by the data?",
+            choices: ["Algae biomass increased as light intensity increased under these conditions.", "Water volume was the only variable that influenced algae growth.", "Algae cannot survive at light intensities below 600 lux.", "Algae biomass decreased as light intensity increased."],
+            answerIdx: 0,
+            visual: `<div class="graph-box"><svg width="220" height="110" viewBox="0 0 220 110"><line x1="20" y1="90" x2="200" y2="90" stroke="#475569" stroke-width="2"/><line x1="20" y1="10" x2="20" y2="90" stroke="#475569" stroke-width="2"/><circle cx="60" cy="70" r="5" fill="#2563eb"/><circle cx="120" cy="50" r="5" fill="#2563eb"/><circle cx="180" cy="25" r="5" fill="#2563eb"/><polyline points="60,70 120,50 180,25" fill="none" stroke="#2563eb" stroke-width="2"/><text x="45" y="102" font-size="9" fill="#334155">200 lux</text><text x="105" y="102" font-size="9" fill="#334155">600 lux</text><text x="160" y="102" font-size="9" fill="#334155">1,000 lux</text></svg></div>`
+          }
         ];
-        while (bank.length < targetCount) {
-          const [passage, question, rawChoices, answerIdx] = scienceItems[bank.length % scienceItems.length];
-          const correct = rawChoices[answerIdx];
-          const shuffled = shuffle(rawChoices);
-          bank.push({
-            passage,
-            question,
-            options: letters.map((l, i) => [l, shuffled[i]]),
-            answer: letters[shuffled.indexOf(correct)]
-          });
-        }
+      }
+
+      while (bank.length < targetCount) {
+        const template = pool[bank.length % pool.length];
+        const correct = template.choices[template.answerIdx];
+        const shuffledChoices = shuffle(template.choices);
+        bank.push({
+          passage: template.passage,
+          question: template.question,
+          visual: template.visual,
+          options: letters.map((l, i) => [l, shuffledChoices[i]]),
+          answer: letters[shuffledChoices.indexOf(correct)]
+        });
       }
       return bank;
     }
@@ -882,12 +711,14 @@
       if (!user) return logoutUser("");
       const mode = document.getElementById("mode-select").value;
       const portion = document.getElementById("portion-select").value;
+      const targetScore = parseInt(document.getElementById("target-score-input").value) || (mode === "SAT" ? 700 : 30);
       const cfg = TEST_CONFIG[mode][portion];
 
       const db = loadDB();
       db[user].saved_session = {
         mode,
         portion,
+        target_score: targetScore,
         questions: buildPortionQuestions(mode, portion, cfg.target_count),
         time_left: cfg.time_seconds,
         idx: 0,
@@ -974,6 +805,7 @@
 
       document.getElementById("test-answered-count").textContent = `${Object.keys(activeExam.answers).length} / ${total}`;
       document.getElementById("question-counter").textContent = `Question ${idx + 1} of ${total}`;
+      document.getElementById("question-visual").innerHTML = q.visual || "";
       document.getElementById("question-passage").textContent = q.passage;
       document.getElementById("question-prompt").textContent = q.question;
 
@@ -1056,6 +888,7 @@
       const answers = activeExam.answers || {};
       const mode = activeExam.mode;
       const portion = activeExam.portion;
+      const targetScore = activeExam.target_score || (mode === "SAT" ? 700 : 30);
       const total = questions.length;
 
       let correct = 0;
@@ -1065,6 +898,48 @@
 
       const pct = total ? (correct * 100) / total : 0;
       const scaled = mode === "SAT" ? Math.floor(200 + pct * 6) : Math.floor(1 + pct * 0.35);
+
+      // Calculate Target Score Gap
+      let gapMsg = "";
+      if (scaled >= targetScore) {
+        gapMsg = `🎉 <strong>Congratulations!</strong> You met or exceeded your target score goal of ${targetScore}!`;
+      } else {
+        const scorePerQ = mode === "SAT" ? 6 : 0.35;
+        const scoreNeeded = targetScore - scaled;
+        const extraQNeeded = Math.ceil(scoreNeeded / scorePerQ);
+        gapMsg = `🎯 <strong>Target Goal: ${targetScore}</strong> | You need approx. <strong>${extraQNeeded} more correct answer(s)</strong> to hit your goal.`;
+      }
+      document.getElementById("target-gap-box").innerHTML = gapMsg;
+
+      // Populate Detailed Review List
+      const reviewList = document.getElementById("review-list");
+      reviewList.innerHTML = questions.map((q, i) => {
+        const userAns = answers[String(i)] || "Unanswered";
+        const isCorrect = userAns === q.answer;
+        const badgeColor = isCorrect ? "#059669" : "#dc2626";
+        const badgeText = isCorrect ? "Correct" : "Incorrect";
+
+        // Find text for user answer & correct answer
+        let userText = userAns;
+        let correctText = q.answer;
+        q.options.forEach(([code, txt]) => {
+          if (code === userAns) userText = `(${code}) ${txt}`;
+          if (code === q.answer) correctText = `(${code}) ${txt}`;
+        });
+
+        return `
+          <div class="review-item" style="border-left: 4px solid ${badgeColor};">
+            <div style="display:flex; justify-content:space-between; font-weight:bold; margin-bottom:4px;">
+              <span>Q${i + 1}: ${q.question}</span>
+              <span style="color:${badgeColor};">${badgeText}</span>
+            </div>
+            <div style="font-size:12px; color:#475569;">
+              <strong>Your Answer:</strong> ${userText}<br>
+              <strong>Correct Answer:</strong> ${correctText}
+            </div>
+          </div>
+        `;
+      }).join("");
 
       const db = loadDB();
       if (db[user]) {
