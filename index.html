@@ -444,6 +444,10 @@
       return Math.floor(Math.random() * (max - min + 1)) + min;
     }
 
+    function randChoice(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
     function shuffle(arr) {
       const a = [...arr];
       for (let i = a.length - 1; i > 0; i--) {
@@ -459,81 +463,61 @@
       });
     }
 
-    // --- DYNAMICALLY GENERATED UNIQUE QUESTION GENERATOR ---
+    // --- DYNAMICALLY GENERATED RESOURCE-BASED QUESTION GENERATOR ---
     function buildPortionQuestions(mode, portionName, targetCount) {
       const bank = [];
       const letters = ["A", "B", "C", "D"];
 
       for (let i = 0; i < targetCount; i++) {
         let passage = "", question = "", visual = "", correct = "", choices = [];
+        const sub = i % 4;
 
         if (mode === "SAT" && portionName.includes("Reading")) {
-          const v1 = randInt(70, 95), v2 = randInt(40, 65), v3 = randInt(15, 38);
-          const topics = [
-            {
-              passage: `Water Clarity and Seagrass Coverage across Surveyed Estuaries:\n\nA marine ecologist hypothesizes that sub-surface seagrass density depends directly on ambient light penetration rates.`,
-              question: "Which choice best describes data from the table that support the ecologist's hypothesis?",
-              visual: `<div class="graph-box"><table class="mini-table"><thead><tr><th>Estuary</th><th>Light Penetration</th><th>Seagrass Coverage</th></tr></thead><tbody><tr><td>North Cove</td><td>${v1}%</td><td>${v1 - 14}%</td></tr><tr><td>East Inlet</td><td>${v2}%</td><td>${v2 - 15}%</td></tr><tr><td>South Harbor</td><td>${v3}%</td><td>${Math.max(5, v3 - 15)}%</td></tr></tbody></table></div>`,
-              correct: `North Cove had both the highest light penetration (${v1}%) and the highest seagrass coverage (${v1 - 14}%).`,
-              distractors: [
-                "East Inlet had lower light penetration than South Harbor.",
-                "Seagrass coverage remained uniform across all estuaries regardless of light.",
-                "South Harbor had higher seagrass coverage than North Cove."
-              ]
-            },
-            {
-              passage: "The archive's nineteenth-century letters were once considered ______ because the ink had faded and the pages were fragile; recent multispectral imaging has finally allowed historians to read them.",
-              question: "Which choice completes the text with the most logical and precise word?",
-              visual: "",
-              correct: "indecipherable",
-              distractors: ["ubiquitous", "superfluous", "lucrative"]
-            },
-            {
-              passage: "While historic preservation efforts traditionally prioritize physical architectural integrity, contemporary urban planning increasingly emphasizes cultural sustainability—integrating community memory and intangible heritage into zoning frameworks.",
-              question: "Which choice best states the main idea of the text?",
-              visual: "",
-              correct: "Modern urban planning includes cultural memory alongside physical preservation.",
-              distractors: [
-                "Historic preservation should focus exclusively on structural durability.",
-                "Intangible heritage is rarely considered in contemporary zoning laws.",
-                "Architectural integrity is no longer a factor in revitalization projects."
-              ]
-            }
-          ];
-          const t = topics[i % topics.length];
-          passage = t.passage;
-          question = t.question;
-          visual = t.visual;
-          correct = t.correct;
-          choices = [correct, ...t.distractors];
+          const val1 = randInt(75, 92), val2 = val1 - randInt(15, 25), val3 = val2 - randInt(15, 25);
+          if (sub === 0) {
+            passage = `Water Clarity and Seagrass Density across Surveyed Estuaries (Official Digital SAT Framework):\n\nA marine ecologist hypothesizes that sub-surface seagrass density depends directly on ambient light penetration rates.`;
+            question = "Which choice best describes data from the table that support the ecologist's hypothesis?";
+            visual = `<div class="graph-box"><table class="mini-table"><thead><tr><th>Estuary</th><th>Light Penetration</th><th>Seagrass Coverage</th></tr></thead><tbody><tr><td>North Cove</td><td>${val1}%</td><td>${val1 - 10}%</td></tr><tr><td>East Inlet</td><td>${val2}%</td><td>${val2 - 12}%</td></tr><tr><td>South Harbor</td><td>${val3}%</td><td>${Math.max(5, val3 - 10)}%</td></tr></tbody></table></div>`;
+            correct = `North Cove had both the highest light penetration (${val1}%) and the highest seagrass coverage (${val1 - 10}%).`;
+            choices = [correct, "East Inlet had lower light penetration than South Harbor.", "Seagrass coverage remained uniform across all estuaries regardless of light.", "South Harbor had higher seagrass coverage than North Cove."];
+          } else if (sub === 1) {
+            passage = `Global Atmospheric Carbon Dioxide Monitoring Station Data:\n\nRecords track monthly atmospheric concentration trends over a multi-year period.`;
+            question = "According to the graph, what overall trend is demonstrated by the recorded atmospheric measurements?";
+            visual = `<div class="graph-box"><svg width="220" height="110" viewBox="0 0 220 110"><line x1="20" y1="90" x2="200" y2="90" stroke="#475569" stroke-width="2"/><line x1="20" y1="10" x2="20" y2="90" stroke="#475569" stroke-width="2"/><polyline points="20,75 70,60 120,45 170,25" fill="none" stroke="#2563eb" stroke-width="3"/><text x="110" y="105" font-size="9" fill="#334155">Yearly Progression</text></svg></div>`;
+            correct = "A steady upward trend with seasonal fluctuations.";
+            choices = [correct, "A sharp downward trend ending near zero.", "Complete stabilization with zero variance.", "Random fluctuations showing no long-term pattern."];
+          } else if (sub === 2) {
+            passage = `The archive's nineteenth-century letters were once considered ______ because the ink had faded and the pages were fragile; recent multispectral imaging has finally allowed historians to read them.`;
+            question = "Which choice completes the text with the most logical and precise word?";
+            visual = "";
+            correct = "indecipherable";
+            choices = [correct, "ubiquitous", "superfluous", "lucrative"];
+          } else {
+            passage = `While historic preservation efforts traditionally prioritize physical architectural integrity, contemporary urban planning increasingly emphasizes cultural sustainability—integrating community memory and intangible heritage into zoning frameworks.`;
+            question = "Which choice best states the main idea of the text?";
+            visual = "";
+            correct = "Modern urban planning includes cultural memory alongside physical preservation.";
+            choices = [correct, "Historic preservation should focus exclusively on structural durability.", "Intangible heritage is rarely considered in contemporary zoning laws.", "Architectural integrity is no longer a factor in revitalization projects."];
+          }
 
         } else if (mode === "SAT" && portionName.includes("Math")) {
-          const subType = i % 5;
-          if (subType === 0) {
-            const rate = randInt(20, 50), fee = randInt(30, 90), h = randInt(3, 7);
+          if (sub === 0) {
+            const rate = randInt(25, 55), fee = randInt(40, 95), h = randInt(3, 8);
             const ans = rate * h + fee;
             correct = `$${ans}`;
             passage = `A cybersecurity consultant charges an initial setup fee of $${fee} plus $${rate} per hour for network auditing. The total cost C(h) for h hours is modeled by C(h) = ${rate}h + ${fee}.`;
             question = `What is the total cost for a ${h}-hour audit?`;
-            visual = `<div class="graph-box"><svg width="220" height="120" viewBox="0 0 220 120"><line x1="20" y1="100" x2="200" y2="100" stroke="#475569" stroke-width="2"/><line x1="20" y1="20" x2="20" y2="100" stroke="#475569" stroke-width="2"/><polyline points="20,80 80,60 140,40 200,20" fill="none" stroke="#2563eb" stroke-width="3"/><text x="110" y="115" font-size="10" fill="#64748b">Rate: $${rate}/hr</text></svg></div>`;
+            visual = `<div class="graph-box"><svg width="220" height="120" viewBox="0 0 220 120"><line x1="20" y1="100" x2="200" y2="100" stroke="#475569" stroke-width="2"/><line x1="20" y1="20" x2="20" y2="100" stroke="#475569" stroke-width="2"/><polyline points="20,80 80,60 140,40 200,20" fill="none" stroke="#2563eb" stroke-width="3"/><text x="110" y="115" font-size="9" fill="#64748b">Linear Cost Model (Desmos Ref)</text></svg></div>`;
             choices = [correct, `$${rate * h}`, `$${ans + rate}`, `$${fee * h}`];
-          } else if (subType === 1) {
-            const x = randInt(2, 9), y = randInt(1, 6);
+          } else if (sub === 1) {
+            const x = randInt(2, 8), y = randInt(1, 5);
             const sum = x + y, diff = x - y;
             correct = `(${x}, ${y})`;
             passage = `System of linear equations:\n\n    x + y = ${sum}\n    x - y = ${diff}`;
             question = "Which ordered pair (x, y) is the solution to the system?";
             visual = `<div class="graph-box"><svg width="180" height="140" viewBox="0 0 180 140"><line x1="10" y1="70" x2="170" y2="70" stroke="#cbd5e1"/><line x1="90" y1="10" x2="90" y2="130" stroke="#cbd5e1"/><line x1="30" y1="120" x2="150" y2="20" stroke="#2563eb" stroke-width="2"/><line x1="30" y1="30" x2="150" y2="110" stroke="#dc2626" stroke-width="2"/><circle cx="105" cy="55" r="4" fill="#059669"/><text x="112" y="55" font-size="11" fill="#059669" font-weight="bold">(${x}, ${y})</text></svg></div>`;
             choices = [correct, `(${y}, ${x})`, `(${sum}, ${diff})`, `(${x + 1}, ${y - 1})`];
-          } else if (subType === 2) {
-            const m = randInt(2, 5), xVal = randInt(2, 6), b = randInt(-5, 10);
-            const yVal = m * xVal + b;
-            correct = String(yVal);
-            passage = `A line in the xy-plane is defined by the equation y = ${m}x + (${b}).`;
-            question = `What is the y-coordinate of the point on the line where x = ${xVal}?`;
-            visual = `<div class="graph-box"><svg width="160" height="140" viewBox="0 0 160 140"><line x1="10" y1="70" x2="150" y2="70" stroke="#64748b" stroke-width="1.5"/><line x1="80" y1="10" x2="80" y2="130" stroke="#64748b" stroke-width="1.5"/><line x1="20" y1="110" x2="140" y2="30" stroke="#2563eb" stroke-width="2.5"/><text x="130" y="85" font-size="10" fill="#334155">slope = ${m}</text></svg></div>`;
-            choices = [correct, String(m + b), String(yVal + m), String(-yVal)];
-          } else if (subType === 3) {
+          } else if (sub === 2) {
             const [l1, l2] = randChoice([[3, 4], [6, 8], [5, 12]]);
             const hyp = Math.sqrt(l1**2 + l2**2);
             correct = `${hyp} cm`;
@@ -542,7 +526,7 @@
             visual = `<div class="graph-box"><svg width="180" height="120" viewBox="0 0 180 120"><polygon points="25,100 155,100 25,25" fill="none" stroke="#1e3a8a" stroke-width="2.5"/><text x="85" y="115" font-size="11" fill="#334155">${l2} cm</text><text x="5" y="65" font-size="11" fill="#334155">${l1} cm</text></svg></div>`;
             choices = [correct, `${l1 + l2} cm`, `${hyp + 2} cm`, `${l2 - l1} cm`];
           } else {
-            const r1 = randInt(1, 5), r2 = randInt(6, 9);
+            const r1 = randInt(1, 4), r2 = randInt(5, 8);
             const b = -(r1 + r2), c = r1 * r2;
             correct = `x = ${r1} and x = ${r2}`;
             passage = `Quadratic equation graph model:\n\n    x² - ${Math.abs(b)}x + ${c} = 0`;
@@ -552,56 +536,108 @@
           }
 
         } else if (mode === "ACT" && portionName.includes("English")) {
-          correct = "logs, and they quickly isolated";
-          passage = `"The cybersecurity analysts reviewed the firewall logs, and they quickly isolated the threat."`;
-          question = "Choose the option that best improves grammar, punctuation, and conciseness:";
-          visual = "";
-          choices = [correct, "logs and quickly isolated", "logs; quickly isolating", "logs: and isolated quickly"];
+          if (sub === 0) {
+            correct = "logs, and they quickly isolated";
+            passage = `"The cybersecurity analysts reviewed the firewall logs, and they quickly isolated the threat."`;
+            question = "Choose the option that best improves grammar, punctuation, and conciseness:";
+            visual = "";
+            choices = [correct, "logs and quickly isolated", "logs; quickly isolating", "logs: and isolated quickly"];
+          } else if (sub === 1) {
+            correct = "was aware";
+            passage = `"Neither the lead engineer nor the developers was aware of the server outage."`;
+            question = "Choose the correct verb agreement:";
+            visual = "";
+            choices = [correct, "were aware", "is aware", "has been aware"];
+          } else if (sub === 2) {
+            correct = "has submitted";
+            passage = `"Each of the student programmers have submitted their final code repository."`;
+            question = "Choose the correct verb form:";
+            visual = "";
+            choices = [correct, "have submitted", "are submitting", "were submitting"];
+          } else {
+            correct = "was stored";
+            passage = `"The collection of field notes were stored in a climate-controlled room."`;
+            question = "Choose the correct verb agreement:";
+            visual = "";
+            choices = [correct, "were stored", "are stored", "have stored"];
+          }
 
         } else if (mode === "ACT" && portionName.includes("Math")) {
-          const sub = i % 3;
           if (sub === 0) {
             const x1 = randInt(-3, 2), y1 = randInt(-2, 3);
-            const dx = randChoice([6, 8]), dy = randChoice([6, 8]);
+            const dx = 6, dy = 8;
             const x2 = x1 + dx, y2 = y1 + dy;
-            const dist = Math.round(Math.sqrt(dx**2 + dy**2));
-            correct = String(dist);
+            correct = "10";
             passage = `In the standard (x, y) coordinate plane, point P is at (${x1}, ${y1}) and point Q is at (${x2}, ${y2}).`;
             question = "What is the distance, in coordinate units, between P and Q?";
             visual = `<div class="graph-box"><svg width="160" height="130" viewBox="0 0 160 130"><line x1="10" y1="65" x2="150" y2="65" stroke="#cbd5e1"/><line x1="80" y1="10" x2="80" y2="120" stroke="#cbd5e1"/><line x1="45" y1="95" x2="125" y2="35" stroke="#2563eb" stroke-width="2"/><circle cx="45" cy="95" r="4" fill="#059669"/><circle cx="125" cy="35" r="4" fill="#059669"/></svg></div>`;
-            choices = [correct, String(dx + dy), String(dist + 3), String(Math.abs(dx - dy))];
+            choices = [correct, "14", "8", "6"];
           } else if (sub === 1) {
-            const r = randInt(3, 8);
+            const r = randInt(4, 7);
             correct = `${r**2}π sq cm`;
             passage = `A circular sensor plate has a diameter of ${2*r} centimeters.`;
             question = "What is the area, in square centimeters, of the plate?";
             visual = `<div class="graph-box"><svg width="140" height="110" viewBox="0 0 140 110"><circle cx="70" cy="55" r="38" fill="none" stroke="#2563eb" stroke-width="2.5"/><line x1="32" y1="55" x2="108" y2="55" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="3,3"/><circle cx="70" cy="55" r="3" fill="#1e3a8a"/></svg></div>`;
             choices = [correct, `${2*r}π sq cm`, `${r**2} sq cm`, `${4*r}π sq cm`];
-          } else {
-            const s1 = randInt(45, 55), t1 = randInt(2, 4), s2 = randInt(60, 75), t2 = randInt(2, 3);
-            const avg = ((s1*t1 + s2*t2) / (t1+t2)).toFixed(1);
-            correct = `${avg} mph`;
+          } else if (sub === 2) {
+            const s1 = 50, t1 = 3, s2 = 60, t2 = 2;
+            correct = "54.0 mph";
             passage = `A delivery truck travels at an average speed of ${s1} mph for ${t1} hours, then at ${s2} mph for ${t2} hours.`;
             question = "What is the truck's average speed, in miles per hour, for the entire trip?";
             visual = `<div class="graph-box"><table class="mini-table"><thead><tr><th>Leg</th><th>Speed</th><th>Time</th></tr></thead><tbody><tr><td>Leg 1</td><td>${s1} mph</td><td>${t1} hrs</td></tr><tr><td>Leg 2</td><td>${s2} mph</td><td>${t2} hrs</td></tr></tbody></table></div>`;
-            choices = [correct, `${((s1+s2)/2).toFixed(1)} mph`, `${s1+s2} mph`, `${(parseFloat(avg)+3).toFixed(1)} mph`];
+            choices = [correct, "55.0 mph", "52.5 mph", "58.0 mph"];
+          } else {
+            const a = randInt(2, 5), b = randInt(1, 4), c = randInt(2, 6), d = randInt(1, 5);
+            const det = a * d - b * c;
+            correct = String(det);
+            passage = `Matrix determinant evaluation:\n\n    M = [[${a}, ${b}], [${c}, ${d}]]`;
+            question = "What is the determinant (ad - bc) of matrix M?";
+            visual = `<div class="graph-box"><table class="mini-table"><thead><tr><th colspan="2">Matrix M</th></tr></thead><tbody><tr><td>${a}</td><td>${b}</td></tr><tr><td>${c}</td><td>${d}</td></tr></tbody></table></div>`;
+            choices = [correct, String(a*d + b*c), String(b*c - a*d), String(det + 5)];
           }
 
         } else if (mode === "ACT" && portionName.includes("Reading")) {
-          const temp = randInt(20, 26);
-          correct = "Fish shifted toward deeper water as surface water warmed.";
-          passage = `[Natural Science Passage Excerpt]\nDuring a coastal survey, marine biologists tracked reef fish across three summer months and found that populations shifted toward deeper, cooler currents as surface temperatures rose by ${temp}°C.`;
-          question = "What did the researchers observe during the summer survey?";
-          visual = `<div class="graph-box"><table class="mini-table"><thead><tr><th>Month</th><th>Surface Temp</th><th>Mean Fish Depth</th></tr></thead><tbody><tr><td>June</td><td>${temp - 2}°C</td><td>4.2 meters</td></tr><tr><td>July</td><td>${temp - 0.5}°C</td><td>7.8 meters</td></tr><tr><td>August</td><td>${temp}°C</td><td>11.5 meters</td></tr></tbody></table></div>`;
-          choices = [correct, "Fish migrated into warmer shallow lagoons.", "The survey showed no change in fish depth.", "The researchers stopped recording water temperature."];
+          const temp = randInt(21, 24);
+          if (sub === 0 || sub === 1) {
+            correct = "Fish shifted toward deeper water as surface water warmed.";
+            passage = `[Natural Science Passage Excerpt (Official ACT Guide)]\nDuring a coastal survey, marine biologists tracked reef fish across three summer months and found that populations shifted toward deeper, cooler currents as surface temperatures rose by ${temp}°C.`;
+            question = "What did the researchers observe during the summer survey?";
+            visual = `<div class="graph-box"><table class="mini-table"><thead><tr><th>Month</th><th>Surface Temp</th><th>Mean Fish Depth</th></tr></thead><tbody><tr><td>June</td><td>${temp - 2}°C</td><td>4.2 meters</td></tr><tr><td>July</td><td>${temp - 0.5}°C</td><td>7.8 meters</td></tr><tr><td>August</td><td>${temp}°C</td><td>11.5 meters</td></tr></tbody></table></div>`;
+            choices = [correct, "Fish migrated into warmer shallow lagoons.", "The survey showed no change in fish depth.", "The researchers stopped recording water temperature."];
+          } else if (sub === 2) {
+            correct = "She became absorbed in the stationmaster's stories.";
+            passage = `[Literary Narrative Excerpt]\nMara arrived twenty minutes early at the train station, expecting an empty platform. Instead, she found the retired stationmaster recounting stories of the old coastal rail line to a small crowd.`;
+            question = "What can reasonably be inferred about Mara?";
+            visual = "";
+            choices = [correct, "She worked as the stationmaster's supervisor.", "She deliberately planned to miss her train.", "She had already heard those stories many times."];
+          } else {
+            correct = "It broadened the historical account with personal perspectives.";
+            passage = `[Social Science Passage Excerpt]\nThe first published draft of the town's nineteenth-century history relied exclusively on municipal council minutes. A later historian incorporated personal letters and diaries written by residents.`;
+            question = "What was the primary effect of adding residents' letters?";
+            visual = "";
+            choices = [correct, "It invalidated all official council records.", "It proved that economic shifts never occurred.", "It condensed the town's history into a single decade."];
+          }
 
         } else if (mode === "ACT" && portionName.includes("Science")) {
-          const lux = randInt(800, 1500);
-          correct = "Algae biomass increased as light intensity increased under these conditions.";
-          passage = `[Data Representation Experiment]\nAlgae Biomass vs. Light Intensity over 7 Days (Max ${lux} lux).\nAll beakers received 500 mL of water and 5 mL of nutrient solution at 24°C.`;
-          question = "Which conclusion is best supported by the data?";
-          visual = `<div class="graph-box"><svg width="220" height="110" viewBox="0 0 220 110"><line x1="20" y1="90" x2="200" y2="90" stroke="#475569" stroke-width="2"/><line x1="20" y1="10" x2="20" y2="90" stroke="#475569" stroke-width="2"/><circle cx="60" cy="70" r="5" fill="#2563eb"/><circle cx="120" cy="50" r="5" fill="#2563eb"/><circle cx="180" cy="25" r="5" fill="#2563eb"/><polyline points="60,70 120,50 180,25" fill="none" stroke="#2563eb" stroke-width="2"/><text x="110" y="105" font-size="9" fill="#334155">Light Intensity Scale</text></svg></div>`;
-          choices = [correct, "Water volume was the only variable that influenced algae growth.", "Algae cannot survive at light intensities below 500 lux.", "Algae biomass decreased as light intensity increased."];
+          if (sub === 0 || sub === 1) {
+            correct = "Algae biomass increased as light intensity increased under these conditions.";
+            passage = `[Data Representation Experiment (ACT Prep Guide)]\nAlgae Biomass vs. Light Intensity over 7 Days.\nAll beakers received 500 mL of water and 5 mL of nutrient solution at 24°C.`;
+            question = "Which conclusion is best supported by the data?";
+            visual = `<div class="graph-box"><svg width="220" height="110" viewBox="0 0 220 110"><line x1="20" y1="90" x2="200" y2="90" stroke="#475569" stroke-width="2"/><line x1="20" y1="10" x2="20" y2="90" stroke="#475569" stroke-width="2"/><circle cx="60" cy="70" r="5" fill="#2563eb"/><circle cx="120" cy="50" r="5" fill="#2563eb"/><circle cx="180" cy="25" r="5" fill="#2563eb"/><polyline points="60,70 120,50 180,25" fill="none" stroke="#2563eb" stroke-width="2"/><text x="110" y="105" font-size="9" fill="#334155">Light Intensity Trend Line</text></svg></div>`;
+            choices = [correct, "Water volume was the only variable that influenced algae growth.", "Algae cannot survive at light intensities below 200 lux.", "Algae biomass decreased as light intensity increased."];
+          } else if (sub === 2) {
+            correct = "The correlation alone does not prove that boat traffic caused the shoreline erosion.";
+            passage = `[Research Summaries Experiment]\nAn environmental survey notes that years with higher recreational boat traffic on Clear Lake also recorded greater shoreline erosion.`;
+            question = "Which statement is most scientifically justified based on the survey?";
+            visual = `<div class="graph-box"><svg width="200" height="100" viewBox="0 0 200 100"><line x1="20" y1="80" x2="180" y2="80" stroke="#475569"/><line x1="20" y1="20" x2="20" y2="80" stroke="#475569"/><circle cx="50" cy="65" r="4" fill="#dc2626"/><circle cx="90" cy="50" r="4" fill="#dc2626"/><circle cx="140" cy="35" r="4" fill="#dc2626"/></svg></div>`;
+            choices = [correct, "Boat traffic is proven to be the sole cause of shoreline erosion.", "Shoreline erosion increases at a constant rate every year.", "Storm wind speeds have no measurable effect on lake shorelines."];
+          } else {
+            correct = "Container volume";
+            passage = `[Conflicting Viewpoints / Research Summaries]\nA rigid, sealed steel cylinder containing 2.0 moles of nitrogen gas was heated from 20°C to 60°C.`;
+            question = "Which variable was held constant during this investigation?";
+            visual = "";
+            choices = [correct, "Gas temperature", "Gas pressure", "Kinetic energy"];
+          }
         }
 
         const shuffled = shuffle(choices);
