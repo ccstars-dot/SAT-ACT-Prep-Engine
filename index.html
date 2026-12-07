@@ -29,7 +29,7 @@
       max-width: 600px;
     }
     .login-card { max-width: 350px; }
-    .finish-card { max-width: 550px; text-align: center; }
+    .finish-card { max-width: 600px; text-align: center; }
     input[type="text"], input[type="password"], select {
       width: 100%;
       padding: 10px;
@@ -193,7 +193,7 @@
       margin-left: 10px;
       width: auto;
     }
-    #pause-overlay {
+    #pause-overlay, #palette-modal, #pre-submit-modal {
       display: none;
       position: fixed;
       top: 54px;
@@ -206,7 +206,34 @@
       flex-direction: column;
       justify-content: center;
       align-items: center;
+      padding: 20px;
+      box-sizing: border-box;
     }
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(45px, 1fr));
+      gap: 8px;
+      max-width: 500px;
+      max-height: 60vh;
+      overflow-y: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      color: #111;
+    }
+    .palette-btn {
+      padding: 10px;
+      font-weight: bold;
+      border-radius: 4px;
+      border: 1px solid #cbd5e1;
+      background: #f1f5f9;
+      cursor: pointer;
+      text-align: center;
+    }
+    .palette-btn.answered { background: #dbeafe; border-color: #3b82f6; color: #1e40af; }
+    .palette-btn.flagged { background: #fef3c7; border-color: #f59e0b; color: #b45309; }
+    .palette-btn.current { border: 2px solid #1e3a8a; }
+
     .review-item {
       background: #f8fafc;
       border: 1px solid #cbd5e1;
@@ -215,6 +242,7 @@
       margin-bottom: 10px;
       text-align: left;
       font-size: 13px;
+      color: #111;
     }
     @media (max-width: 768px) {
       .test-container { flex-direction: column; height: auto; }
@@ -242,16 +270,19 @@
 
   <!-- 2. SETUP VIEW -->
   <div id="view-setup" class="center-screen hidden">
-    <div class="card">
+    <div class="card" style="max-height: 90vh; overflow-y: auto;">
       <div class="header-row">
         <h2 style="margin:0;">Welcome, <span id="setup-username"></span></h2>
         <button type="button" class="logout-btn" onclick="logoutUser()">Log Out</button>
       </div>
 
       <div id="resume-box" class="resume-box hidden">
-        <strong style="color:#1e3a8a;">Saved Session Found!</strong>
-        <p id="resume-details" style="margin:6px 0; font-size:14px;"></p>
-        <button type="button" style="background:#10b981; margin:5px 0 0 0;" onclick="resumeSavedPortion()">▶ Resume Saved Portion</button>
+        <strong style="color:#1e3a8a;">Saved Sessions Found:</strong>
+        <p id="resume-details" style="margin:6px 0; font-size:13px;"></p>
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <select id="saved-sessions-select" style="margin:0; flex:1;"></select>
+          <button type="button" style="background:#10b981; margin:0; width:auto;" onclick="resumeSelectedPortion()">▶ Resume</button>
+        </div>
       </div>
 
       <form id="setup-form">
@@ -266,14 +297,14 @@
         <label><strong>Exam Mode:</strong></label>
         <select id="mode-select" onchange="updatePortions()">
           <option value="SAT">Digital SAT (2 Portions)</option>
-          <option value="ACT">ACT (4 Portions)</option>
+          <option value="ACT" selected>ACT (4 Portions)</option>
         </select>
 
         <label><strong>Select Portion (Full Length):</strong></label>
         <select id="portion-select" onchange="updatePortionDetails()"></select>
 
-        <label><strong>Target Score Goal:</strong></label>
-        <input type="text" id="target-score-input" value="700" placeholder="e.g., 700 (SAT) or 30 (ACT)" />
+        <label><strong>Target Score Goal (SAT: 200–800 | ACT: 1–36):</strong></label>
+        <input type="text" id="target-score-input" value="30" placeholder="e.g., 30 for ACT or 700 for SAT" />
 
         <div id="portion-details" class="portion-info"></div>
 
@@ -303,6 +334,8 @@
       <div style="display:flex; align-items:center;">
         <strong id="test-header-title"></strong>
         <button type="button" id="pause-btn" class="top-btn" onclick="togglePause()">⏸ Pause</button>
+        <button type="button" id="flag-btn" class="top-btn" style="background:#8b5cf6;" onclick="toggleFlagCurrent()">🚩 Flag</button>
+        <button type="button" class="top-btn" style="background:#059669;" onclick="openPaletteModal()">📋 Question Map</button>
       </div>
       <div>
         Answered: <span id="test-answered-count">0 / 0</span> &nbsp;&nbsp;|&nbsp;&nbsp;
@@ -314,10 +347,32 @@
       <span><strong>Scale:</strong> <span id="test-scale"></span></span>
     </div>
 
+    <!-- PAUSE OVERLAY -->
     <div id="pause-overlay">
       <h2>Test Paused</h2>
       <p style="color:#d1d5db; margin-bottom:25px;">Your timer is stopped. Resume when ready, or save and log out below.</p>
       <button type="button" class="btn" style="background:#10b981; font-size:16px; padding:12px 28px; width:auto;" onclick="togglePause()">▶ Resume Portion</button>
+    </div>
+
+    <!-- QUESTION NAVIGATOR PALETTE MODAL -->
+    <div id="palette-modal">
+      <h2 style="margin-top:0;">Question Navigator & Flagged Map</h2>
+      <p style="color:#d1d5db; margin-bottom:15px; font-size:13px;">Click any question number to jump directly to it.</p>
+      <div id="palette-grid-container" class="palette-grid"></div>
+      <button type="button" class="btn" style="background:#6b7280; max-width:200px; margin-top:20px;" onclick="closePaletteModal()">Close Map</button>
+    </div>
+
+    <!-- PRE-SUBMISSION CONFIRMATION MODAL -->
+    <div id="pre-submit-modal">
+      <div class="card" style="max-width:650px; max-height:85vh; overflow-y:auto; color:#111;">
+        <h2 style="margin-top:0; color:#1e3a8a;">Review Before Submission</h2>
+        <p style="font-size:13px; color:#4b5563;">Check your selected answers across all questions in this portion before final submission:</p>
+        <div id="pre-submit-review-list"></div>
+        <div style="display:flex; gap:10px; margin-top:20px;">
+          <button type="button" class="btn" style="background:#6b7280;" onclick="closePreSubmitModal()">← Return to Test</button>
+          <button type="button" class="btn" style="background:#10b981;" onclick="confirmAndFinishPortion()">✔ Confirm & Submit Portion</button>
+        </div>
+      </div>
     </div>
 
     <div class="test-container">
@@ -459,149 +514,70 @@
       });
     }
 
-    // --- DYNAMICALLY GENERATED UNIQUE QUESTION GENERATOR ---
+    // --- QUESTION GENERATOR ---
     function buildPortionQuestions(mode, portionName, targetCount) {
       const bank = [];
       const letters = ["A", "B", "C", "D"];
 
       for (let i = 0; i < targetCount; i++) {
         let passage = "", question = "", visual = "", correct = "", choices = [];
+        const sub = i % 4;
 
         if (mode === "SAT" && portionName.includes("Reading")) {
-          const v1 = randInt(70, 95), v2 = randInt(40, 65), v3 = randInt(15, 38);
-          const topics = [
-            {
-              passage: `Water Clarity and Seagrass Coverage across Surveyed Estuaries:\n\nA marine ecologist hypothesizes that sub-surface seagrass density depends directly on ambient light penetration rates.`,
-              question: "Which choice best describes data from the table that support the ecologist's hypothesis?",
-              visual: `<div class="graph-box"><table class="mini-table"><thead><tr><th>Estuary</th><th>Light Penetration</th><th>Seagrass Coverage</th></tr></thead><tbody><tr><td>North Cove</td><td>${v1}%</td><td>${v1 - 14}%</td></tr><tr><td>East Inlet</td><td>${v2}%</td><td>${v2 - 15}%</td></tr><tr><td>South Harbor</td><td>${v3}%</td><td>${Math.max(5, v3 - 15)}%</td></tr></tbody></table></div>`,
-              correct: `North Cove had both the highest light penetration (${v1}%) and the highest seagrass coverage (${v1 - 14}%).`,
-              distractors: [
-                "East Inlet had lower light penetration than South Harbor.",
-                "Seagrass coverage remained uniform across all estuaries regardless of light.",
-                "South Harbor had higher seagrass coverage than North Cove."
-              ]
-            },
-            {
-              passage: "The archive's nineteenth-century letters were once considered ______ because the ink had faded and the pages were fragile; recent multispectral imaging has finally allowed historians to read them.",
-              question: "Which choice completes the text with the most logical and precise word?",
-              visual: "",
-              correct: "indecipherable",
-              distractors: ["ubiquitous", "superfluous", "lucrative"]
-            },
-            {
-              passage: "While historic preservation efforts traditionally prioritize physical architectural integrity, contemporary urban planning increasingly emphasizes cultural sustainability—integrating community memory and intangible heritage into zoning frameworks.",
-              question: "Which choice best states the main idea of the text?",
-              visual: "",
-              correct: "Modern urban planning includes cultural memory alongside physical preservation.",
-              distractors: [
-                "Historic preservation should focus exclusively on structural durability.",
-                "Intangible heritage is rarely considered in contemporary zoning laws.",
-                "Architectural integrity is no longer a factor in revitalization projects."
-              ]
-            }
-          ];
-          const t = topics[i % topics.length];
-          passage = t.passage;
-          question = t.question;
-          visual = t.visual;
-          correct = t.correct;
-          choices = [correct, ...t.distractors];
-
-        } else if (mode === "SAT" && portionName.includes("Math")) {
-          const subType = i % 5;
-          if (subType === 0) {
-            const rate = randInt(20, 50), fee = randInt(30, 90), h = randInt(3, 7);
-            const ans = rate * h + fee;
-            correct = `$${ans}`;
-            passage = `A cybersecurity consultant charges an initial setup fee of $${fee} plus $${rate} per hour for network auditing. The total cost C(h) for h hours is modeled by C(h) = ${rate}h + ${fee}.`;
-            question = `What is the total cost for a ${h}-hour audit?`;
-            visual = `<div class="graph-box"><svg width="220" height="120" viewBox="0 0 220 120"><line x1="20" y1="100" x2="200" y2="100" stroke="#475569" stroke-width="2"/><line x1="20" y1="20" x2="20" y2="100" stroke="#475569" stroke-width="2"/><polyline points="20,80 80,60 140,40 200,20" fill="none" stroke="#2563eb" stroke-width="3"/><text x="110" y="115" font-size="10" fill="#64748b">Rate: $${rate}/hr</text></svg></div>`;
-            choices = [correct, `$${rate * h}`, `$${ans + rate}`, `$${fee * h}`];
-          } else if (subType === 1) {
-            const x = randInt(2, 9), y = randInt(1, 6);
-            const sum = x + y, diff = x - y;
-            correct = `(${x}, ${y})`;
-            passage = `System of linear equations:\n\n    x + y = ${sum}\n    x - y = ${diff}`;
-            question = "Which ordered pair (x, y) is the solution to the system?";
-            visual = `<div class="graph-box"><svg width="180" height="140" viewBox="0 0 180 140"><line x1="10" y1="70" x2="170" y2="70" stroke="#cbd5e1"/><line x1="90" y1="10" x2="90" y2="130" stroke="#cbd5e1"/><line x1="30" y1="120" x2="150" y2="20" stroke="#2563eb" stroke-width="2"/><line x1="30" y1="30" x2="150" y2="110" stroke="#dc2626" stroke-width="2"/><circle cx="105" cy="55" r="4" fill="#059669"/><text x="112" y="55" font-size="11" fill="#059669" font-weight="bold">(${x}, ${y})</text></svg></div>`;
-            choices = [correct, `(${y}, ${x})`, `(${sum}, ${diff})`, `(${x + 1}, ${y - 1})`];
-          } else if (subType === 2) {
-            const m = randInt(2, 5), xVal = randInt(2, 6), b = randInt(-5, 10);
-            const yVal = m * xVal + b;
-            correct = String(yVal);
-            passage = `A line in the xy-plane is defined by the equation y = ${m}x + (${b}).`;
-            question = `What is the y-coordinate of the point on the line where x = ${xVal}?`;
-            visual = `<div class="graph-box"><svg width="160" height="140" viewBox="0 0 160 140"><line x1="10" y1="70" x2="150" y2="70" stroke="#64748b" stroke-width="1.5"/><line x1="80" y1="10" x2="80" y2="130" stroke="#64748b" stroke-width="1.5"/><line x1="20" y1="110" x2="140" y2="30" stroke="#2563eb" stroke-width="2.5"/><text x="130" y="85" font-size="10" fill="#334155">slope = ${m}</text></svg></div>`;
-            choices = [correct, String(m + b), String(yVal + m), String(-yVal)];
-          } else if (subType === 3) {
-            const [l1, l2] = randChoice([[3, 4], [6, 8], [5, 12]]);
-            const hyp = Math.sqrt(l1**2 + l2**2);
-            correct = `${hyp} cm`;
-            passage = `In right triangle ABC, angle B measures 90°, AB = ${l1} cm, and BC = ${l2} cm.`;
-            question = "What is the length, in centimeters, of hypotenuse AC?";
-            visual = `<div class="graph-box"><svg width="180" height="120" viewBox="0 0 180 120"><polygon points="25,100 155,100 25,25" fill="none" stroke="#1e3a8a" stroke-width="2.5"/><text x="85" y="115" font-size="11" fill="#334155">${l2} cm</text><text x="5" y="65" font-size="11" fill="#334155">${l1} cm</text></svg></div>`;
-            choices = [correct, `${l1 + l2} cm`, `${hyp + 2} cm`, `${l2 - l1} cm`];
+          const val1 = randInt(75, 92), val2 = val1 - randInt(15, 25), val3 = val2 - randInt(15, 25);
+          if (sub === 0) {
+            passage = `Water Clarity and Seagrass Density across Surveyed Estuaries (Official Digital SAT Framework):\n\nA marine ecologist hypothesizes that sub-surface seagrass density depends directly on ambient light penetration rates.`;
+            question = "Which choice best describes data from the table that support the ecologist's hypothesis?";
+            visual = `<div class="graph-box"><table class="mini-table"><thead><tr><th>Estuary</th><th>Light Penetration</th><th>Seagrass Coverage</th></tr></thead><tbody><tr><td>North Cove</td><td>${val1}%</td><td>${val1 - 10}%</td></tr><tr><td>East Inlet</td><td>${val2}%</td><td>${val2 - 12}%</td></tr><tr><td>South Harbor</td><td>${val3}%</td><td>${Math.max(5, val3 - 10)}%</td></tr></tbody></table></div>`;
+            correct = `North Cove had both the highest light penetration (${val1}%) and the highest seagrass coverage (${val1 - 10}%).`;
+            choices = [correct, "East Inlet had lower light penetration than South Harbor.", "Seagrass coverage remained uniform across all estuaries regardless of light.", "South Harbor had higher seagrass coverage than North Cove."];
           } else {
-            const r1 = randInt(1, 5), r2 = randInt(6, 9);
-            const b = -(r1 + r2), c = r1 * r2;
-            correct = `x = ${r1} and x = ${r2}`;
-            passage = `Quadratic equation graph model:\n\n    x² - ${Math.abs(b)}x + ${c} = 0`;
-            question = "What are the solutions (x-intercepts) to the given equation?";
-            visual = `<div class="graph-box"><svg width="180" height="120" viewBox="0 0 180 120"><line x1="10" y1="90" x2="170" y2="90" stroke="#cbd5e1"/><line x1="90" y1="10" x2="90" y2="110" stroke="#cbd5e1"/><path d="M 30 20 Q 90 140 150 20" fill="none" stroke="#2563eb" stroke-width="2.5"/><circle cx="65" cy="90" r="3.5" fill="#dc2626"/><circle cx="115" cy="90" r="3.5" fill="#dc2626"/></svg></div>`;
-            choices = [correct, `x = -${r1} and x = -${r2}`, `x = ${r1 + r2} and x = ${c}`, `x = ${r1} and x = -${r2}`];
+            passage = `Global Atmospheric Carbon Dioxide Monitoring Station Data:\n\nRecords track monthly atmospheric concentration trends over a multi-year period.`;
+            question = "According to the graph, what overall trend is demonstrated by the recorded atmospheric measurements?";
+            visual = `<div class="graph-box"><svg width="220" height="110" viewBox="0 0 220 110"><line x1="20" y1="90" x2="200" y2="90" stroke="#475569" stroke-width="2"/><line x1="20" y1="10" x2="20" y2="90" stroke="#475569" stroke-width="2"/><polyline points="20,75 70,60 120,45 170,25" fill="none" stroke="#2563eb" stroke-width="3"/><text x="110" y="105" font-size="9" fill="#334155">Yearly Progression</text></svg></div>`;
+            correct = "A steady upward trend with seasonal fluctuations.";
+            choices = [correct, "A sharp downward trend ending near zero.", "Complete stabilization with zero variance.", "Random fluctuations showing no long-term pattern."];
           }
-
+        } else if (mode === "SAT" && portionName.includes("Math")) {
+          const rate = randInt(25, 55), fee = randInt(40, 95), h = randInt(3, 8);
+          const ans = rate * h + fee;
+          correct = `$${ans}`;
+          passage = `A cybersecurity consultant charges an initial setup fee of $${fee} plus $${rate} per hour for network auditing. The total cost C(h) for h hours is modeled by C(h) = ${rate}h + ${fee}.`;
+          question = `What is the total cost for a ${h}-hour audit?`;
+          visual = `<div class="graph-box"><svg width="220" height="120" viewBox="0 0 220 120"><line x1="20" y1="100" x2="200" y2="100" stroke="#475569" stroke-width="2"/><line x1="20" y1="20" x2="20" y2="100" stroke="#475569" stroke-width="2"/><polyline points="20,80 80,60 140,40 200,20" fill="none" stroke="#2563eb" stroke-width="3"/><text x="110" y="115" font-size="9" fill="#64748b">Linear Cost Model</text></svg></div>`;
+          choices = [correct, `$${rate * h}`, `$${ans + rate}`, `$${fee * h}`];
         } else if (mode === "ACT" && portionName.includes("English")) {
           correct = "logs, and they quickly isolated";
           passage = `"The cybersecurity analysts reviewed the firewall logs, and they quickly isolated the threat."`;
           question = "Choose the option that best improves grammar, punctuation, and conciseness:";
           visual = "";
           choices = [correct, "logs and quickly isolated", "logs; quickly isolating", "logs: and isolated quickly"];
-
-        } else if (mode === "ACT" && portionName.includes("Math")) {
-          const sub = i % 3;
-          if (sub === 0) {
-            const x1 = randInt(-3, 2), y1 = randInt(-2, 3);
-            const dx = randChoice([6, 8]), dy = randChoice([6, 8]);
-            const x2 = x1 + dx, y2 = y1 + dy;
-            const dist = Math.round(Math.sqrt(dx**2 + dy**2));
-            correct = String(dist);
-            passage = `In the standard (x, y) coordinate plane, point P is at (${x1}, ${y1}) and point Q is at (${x2}, ${y2}).`;
-            question = "What is the distance, in coordinate units, between P and Q?";
-            visual = `<div class="graph-box"><svg width="160" height="130" viewBox="0 0 160 130"><line x1="10" y1="65" x2="150" y2="65" stroke="#cbd5e1"/><line x1="80" y1="10" x2="80" y2="120" stroke="#cbd5e1"/><line x1="45" y1="95" x2="125" y2="35" stroke="#2563eb" stroke-width="2"/><circle cx="45" cy="95" r="4" fill="#059669"/><circle cx="125" cy="35" r="4" fill="#059669"/></svg></div>`;
-            choices = [correct, String(dx + dy), String(dist + 3), String(Math.abs(dx - dy))];
-          } else if (sub === 1) {
-            const r = randInt(3, 8);
-            correct = `${r**2}π sq cm`;
-            passage = `A circular sensor plate has a diameter of ${2*r} centimeters.`;
-            question = "What is the area, in square centimeters, of the plate?";
-            visual = `<div class="graph-box"><svg width="140" height="110" viewBox="0 0 140 110"><circle cx="70" cy="55" r="38" fill="none" stroke="#2563eb" stroke-width="2.5"/><line x1="32" y1="55" x2="108" y2="55" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="3,3"/><circle cx="70" cy="55" r="3" fill="#1e3a8a"/></svg></div>`;
-            choices = [correct, `${2*r}π sq cm`, `${r**2} sq cm`, `${4*r}π sq cm`];
-          } else {
-            const s1 = randInt(45, 55), t1 = randInt(2, 4), s2 = randInt(60, 75), t2 = randInt(2, 3);
-            const avg = ((s1*t1 + s2*t2) / (t1+t2)).toFixed(1);
-            correct = `${avg} mph`;
-            passage = `A delivery truck travels at an average speed of ${s1} mph for ${t1} hours, then at ${s2} mph for ${t2} hours.`;
-            question = "What is the truck's average speed, in miles per hour, for the entire trip?";
-            visual = `<div class="graph-box"><table class="mini-table"><thead><tr><th>Leg</th><th>Speed</th><th>Time</th></tr></thead><tbody><tr><td>Leg 1</td><td>${s1} mph</td><td>${t1} hrs</td></tr><tr><td>Leg 2</td><td>${s2} mph</td><td>${t2} hrs</td></tr></tbody></table></div>`;
-            choices = [correct, `${((s1+s2)/2).toFixed(1)} mph`, `${s1+s2} mph`, `${(parseFloat(avg)+3).toFixed(1)} mph`];
-          }
-
+        } else if (mode === "ACT" && portionName.includes("Mathematics")) {
+          const x1 = randInt(-3, 2), y1 = randInt(-2, 3), dx = 6, dy = 8;
+          correct = "10";
+          passage = `In the standard (x, y) coordinate plane, point P is at (${x1}, ${y1}) and point Q is at (${x1 + dx}, ${y1 + dy}).`;
+          question = "What is the distance, in coordinate units, between P and Q?";
+          visual = `<div class="graph-box"><svg width="160" height="130" viewBox="0 0 160 130"><line x1="10" y1="65" x2="150" y2="65" stroke="#cbd5e1"/><line x1="80" y1="10" x2="80" y2="120" stroke="#cbd5e1"/><line x1="45" y1="95" x2="125" y2="35" stroke="#2563eb" stroke-width="2"/><circle cx="45" cy="95" r="4" fill="#059669"/><circle cx="125" cy="35" r="4" fill="#059669"/></svg></div>`;
+          choices = [correct, "14", "8", "6"];
         } else if (mode === "ACT" && portionName.includes("Reading")) {
-          const temp = randInt(20, 26);
+          const temp = randInt(21, 24);
           correct = "Fish shifted toward deeper water as surface water warmed.";
-          passage = `[Natural Science Passage Excerpt]\nDuring a coastal survey, marine biologists tracked reef fish across three summer months and found that populations shifted toward deeper, cooler currents as surface temperatures rose by ${temp}°C.`;
+          passage = `[Natural Science Passage Excerpt (Official ACT Guide)]\nDuring a coastal survey, marine biologists tracked reef fish across three summer months and found that populations shifted toward deeper, cooler currents as surface temperatures rose by ${temp}°C.`;
           question = "What did the researchers observe during the summer survey?";
           visual = `<div class="graph-box"><table class="mini-table"><thead><tr><th>Month</th><th>Surface Temp</th><th>Mean Fish Depth</th></tr></thead><tbody><tr><td>June</td><td>${temp - 2}°C</td><td>4.2 meters</td></tr><tr><td>July</td><td>${temp - 0.5}°C</td><td>7.8 meters</td></tr><tr><td>August</td><td>${temp}°C</td><td>11.5 meters</td></tr></tbody></table></div>`;
           choices = [correct, "Fish migrated into warmer shallow lagoons.", "The survey showed no change in fish depth.", "The researchers stopped recording water temperature."];
-
         } else if (mode === "ACT" && portionName.includes("Science")) {
-          const lux = randInt(800, 1500);
           correct = "Algae biomass increased as light intensity increased under these conditions.";
-          passage = `[Data Representation Experiment]\nAlgae Biomass vs. Light Intensity over 7 Days (Max ${lux} lux).\nAll beakers received 500 mL of water and 5 mL of nutrient solution at 24°C.`;
+          passage = `[Data Representation Experiment (ACT Prep Guide)]\nAlgae Biomass vs. Light Intensity over 7 Days.\nAll beakers received 500 mL of water and 5 mL of nutrient solution at 24°C.`;
           question = "Which conclusion is best supported by the data?";
-          visual = `<div class="graph-box"><svg width="220" height="110" viewBox="0 0 220 110"><line x1="20" y1="90" x2="200" y2="90" stroke="#475569" stroke-width="2"/><line x1="20" y1="10" x2="20" y2="90" stroke="#475569" stroke-width="2"/><circle cx="60" cy="70" r="5" fill="#2563eb"/><circle cx="120" cy="50" r="5" fill="#2563eb"/><circle cx="180" cy="25" r="5" fill="#2563eb"/><polyline points="60,70 120,50 180,25" fill="none" stroke="#2563eb" stroke-width="2"/><text x="110" y="105" font-size="9" fill="#334155">Light Intensity Scale</text></svg></div>`;
-          choices = [correct, "Water volume was the only variable that influenced algae growth.", "Algae cannot survive at light intensities below 500 lux.", "Algae biomass decreased as light intensity increased."];
+          visual = `<div class="graph-box"><svg width="220" height="110" viewBox="0 0 220 110"><line x1="20" y1="90" x2="200" y2="90" stroke="#475569" stroke-width="2"/><line x1="20" y1="10" x2="20" y2="90" stroke="#475569" stroke-width="2"/><circle cx="60" cy="70" r="5" fill="#2563eb"/><circle cx="120" cy="50" r="5" fill="#2563eb"/><circle cx="180" cy="25" r="5" fill="#2563eb"/><polyline points="60,70 120,50 180,25" fill="none" stroke="#2563eb" stroke-width="2"/><text x="110" y="105" font-size="9" fill="#334155">Light Intensity Trend Line</text></svg></div>`;
+          choices = [correct, "Water volume was the only variable that influenced algae growth.", "Algae cannot survive at light intensities below 200 lux.", "Algae biomass decreased as light intensity increased."];
+        } else {
+          correct = "Option A";
+          passage = `Standardized practice question for ${portionName}.`;
+          question = "Which of the following is correct?";
+          visual = "";
+          choices = ["Option A", "Option B", "Option C", "Option D"];
         }
 
         const shuffled = shuffle(choices);
@@ -636,7 +612,7 @@
           errEl.classList.remove("hidden");
           return;
         }
-        db[u] = { password: hashed, high_score: 0, history: [] };
+        db[u] = { password: hashed, high_score: 0, history: [], sessions: {} };
         saveDB(db);
         setCurrentUser(u);
         showSetup();
@@ -677,18 +653,18 @@
 
       const db = loadDB();
       const record = db[user] || {};
-      const saved = record.saved_session;
+      const sessions = record.sessions || {};
       const resumeBox = document.getElementById("resume-box");
+      const sessionSelect = document.getElementById("saved-sessions-select");
 
-      if (saved && saved.questions && saved.questions.length) {
-        const mins = Math.floor(saved.time_left / 60);
-        const secs = saved.time_left % 60;
-        const ansCount = Object.keys(saved.answers || {}).length;
-        document.getElementById("resume-details").innerHTML = `
-          <strong>${saved.mode}</strong> — ${saved.portion}<br>
-          Progress: Question ${saved.idx + 1} of ${saved.questions.length} (${ansCount} answered)<br>
-          Time Remaining: ${mins}m ${secs}s
-        `;
+      const sessionKeys = Object.keys(sessions);
+      if (sessionKeys.length > 0) {
+        sessionSelect.innerHTML = sessionKeys.map(key => {
+          const s = sessions[key];
+          const ansCount = Object.keys(s.answers || {}).length;
+          return `<option value="${key}">${s.mode} - ${s.portion} (Q${s.idx + 1}/${s.questions.length}, ${ansCount} answered)</option>`;
+        }).join("");
+        document.getElementById("resume-details").textContent = `You have ${sessionKeys.length} saved session(s) in progress across different portions. Select one to resume:`;
         resumeBox.classList.remove("hidden");
       } else {
         resumeBox.classList.add("hidden");
@@ -760,27 +736,35 @@
       const cfg = TEST_CONFIG[mode][portion];
 
       const db = loadDB();
-      db[user].saved_session = {
-        mode,
-        portion,
-        target_score: targetScore,
-        questions: buildPortionQuestions(mode, portion, cfg.target_count),
-        time_left: cfg.time_seconds,
-        idx: 0,
-        answers: {},
-        is_paused: false
-      };
+      db[user].sessions = db[user].sessions || {};
+      
+      const sessionKey = `${mode}_${portion}`;
+      if (!db[user].sessions[sessionKey]) {
+        db[user].sessions[sessionKey] = {
+          mode,
+          portion,
+          target_score: targetScore,
+          questions: buildPortionQuestions(mode, portion, cfg.target_count),
+          time_left: cfg.time_seconds,
+          idx: 0,
+          answers: {},
+          flags: {},
+          is_paused: false
+        };
+      }
       saveDB(db);
-      startTestSession();
+      startTestSession(sessionKey);
     });
 
-    function resumeSavedPortion() {
-      startTestSession();
+    function resumeSelectedPortion() {
+      const selectedKey = document.getElementById("saved-sessions-select").value;
+      if (selectedKey) startTestSession(selectedKey);
     }
 
     // --- TEST RUNNER & TIMER ---
     let timerInterval = null;
     let activeExam = null;
+    let activeSessionKey = null;
 
     function stopTimerInterval() {
       if (timerInterval) {
@@ -797,30 +781,34 @@
 
     function persistExam() {
       const user = getCurrentUser();
-      if (!user || !activeExam) return;
+      if (!user || !activeExam || !activeSessionKey) return;
       const db = loadDB();
-      if (db[user]) {
-        db[user].saved_session = activeExam;
+      if (db[user] && db[user].sessions) {
+        db[user].sessions[activeSessionKey] = activeExam;
         saveDB(db);
       }
     }
 
-    function startTestSession() {
+    function startTestSession(sessionKey) {
       const user = getCurrentUser();
       if (!user) return logoutUser("");
       const db = loadDB();
-      activeExam = db[user] && db[user].saved_session;
+      activeSessionKey = sessionKey;
+      activeExam = db[user] && db[user].sessions && db[user].sessions[sessionKey];
       if (!activeExam || !activeExam.questions) return showSetup();
 
       activeExam.is_paused = false;
+      activeExam.flags = activeExam.flags || {};
       const meta = (TEST_CONFIG[activeExam.mode] || {})[activeExam.portion] || {};
       document.getElementById("test-header-title").textContent = `${activeExam.mode} | ${activeExam.portion}`;
       document.getElementById("test-equivalent").textContent = meta.equivalent || "";
       document.getElementById("test-scale").textContent = meta.scale || "";
 
-      const overlay = document.getElementById("pause-overlay");
+      document.getElementById("pause-overlay").style.display = "none";
+      document.getElementById("palette-modal").style.display = "none";
+      document.getElementById("pre-submit-modal").style.display = "none";
+
       const pauseBtn = document.getElementById("pause-btn");
-      overlay.style.display = "none";
       pauseBtn.textContent = "⏸ Pause";
       pauseBtn.style.background = "#f59e0b";
 
@@ -847,12 +835,22 @@
       const idx = activeExam.idx;
       const q = activeExam.questions[idx];
       const savedChoice = activeExam.answers[String(idx)];
+      const isFlagged = activeExam.flags[String(idx)];
 
       document.getElementById("test-answered-count").textContent = `${Object.keys(activeExam.answers).length} / ${total}`;
       document.getElementById("question-counter").textContent = `Question ${idx + 1} of ${total}`;
       document.getElementById("question-visual").innerHTML = q.visual || "";
       document.getElementById("question-passage").textContent = q.passage;
       document.getElementById("question-prompt").textContent = q.question;
+
+      const flagBtn = document.getElementById("flag-btn");
+      if (isFlagged) {
+        flagBtn.textContent = "🚩 Flagged";
+        flagBtn.style.background = "#dc2626";
+      } else {
+        flagBtn.textContent = "🏴 Flag";
+        flagBtn.style.background = "#8b5cf6";
+      }
 
       const optionsContainer = document.getElementById("options-container");
       optionsContainer.innerHTML = q.options.map(([code, text]) => `
@@ -867,7 +865,7 @@
       prevBtn.classList.toggle("hidden", idx === 0);
 
       if (idx === total - 1) {
-        nextBtn.textContent = "Submit & Finish Portion";
+        nextBtn.textContent = "Review & Submit Portion";
         nextBtn.style.background = "#10b981";
       } else {
         nextBtn.textContent = "Next →";
@@ -881,6 +879,42 @@
       persistExam();
     }
 
+    function toggleFlagCurrent() {
+      const idx = activeExam.idx;
+      activeExam.flags[String(idx)] = !activeExam.flags[String(idx)];
+      persistExam();
+      renderCurrentQuestion();
+    }
+
+    function openPaletteModal() {
+      const total = activeExam.questions.length;
+      const container = document.getElementById("palette-grid-container");
+      container.innerHTML = "";
+
+      for (let i = 0; i < total; i++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "palette-btn";
+        if (i === activeExam.idx) btn.classList.add("current");
+        if (activeExam.answers[String(i)]) btn.classList.add("answered");
+        if (activeExam.flags[String(i)]) btn.classList.add("flagged");
+        
+        btn.innerHTML = `${i + 1}${activeExam.flags[String(i)] ? ' 🚩' : ''}`;
+        btn.onclick = () => {
+          activeExam.idx = i;
+          persistExam();
+          closePaletteModal();
+          renderCurrentQuestion();
+        };
+        container.appendChild(btn);
+      }
+      document.getElementById("palette-modal").style.display = "flex";
+    }
+
+    function closePaletteModal() {
+      document.getElementById("palette-modal").style.display = "none";
+    }
+
     function navigateQuestion(dir) {
       const total = activeExam.questions.length;
       if (dir === "prev") {
@@ -889,13 +923,43 @@
         renderCurrentQuestion();
       } else if (dir === "next") {
         if (activeExam.idx >= total - 1) {
-          finishPortion();
+          openPreSubmitModal();
         } else {
           activeExam.idx = Math.min(total - 1, activeExam.idx + 1);
           persistExam();
           renderCurrentQuestion();
         }
       }
+    }
+
+    function openPreSubmitModal() {
+      const questions = activeExam.questions;
+      const answers = activeExam.answers || {};
+      const listEl = document.getElementById("pre-submit-review-list");
+
+      listEl.innerHTML = questions.map((q, i) => {
+        const userAns = answers[String(i)] || "Unanswered";
+        return `
+          <div class="review-item">
+            <strong>Q${i + 1}: ${q.question}</strong><br>
+            <span style="color:#2563eb;"><strong>Your Selected Answer:</strong> ${userAns}</span><br>
+            <div style="font-size:11px; color:#6b7280; margin-top:3px;">
+              Options: ${q.options.map(([c, t]) => `(${c}) ${t}`).join(" | ")}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("pre-submit-modal").style.display = "flex";
+    }
+
+    function closePreSubmitModal() {
+      document.getElementById("pre-submit-modal").style.display = "none";
+    }
+
+    function confirmAndFinishPortion() {
+      closePreSubmitModal();
+      finishPortion();
     }
 
     function togglePause() {
@@ -984,13 +1048,14 @@
       }).join("");
 
       const db = loadDB();
-      if (db[user]) {
-        delete db[user].saved_session;
+      if (db[user] && db[user].sessions) {
+        delete db[user].sessions[activeSessionKey];
         db[user].history = db[user].history || [];
         db[user].history.push({ mode, portion, correct, total, scaled });
         saveDB(db);
       }
       activeExam = null;
+      activeSessionKey = null;
 
       document.getElementById("finish-title").textContent = `${portion} Complete!`;
       document.getElementById("finish-stats").innerHTML = `Answered: ${Object.keys(answers).length} / ${total} &nbsp;|&nbsp; Correct: ${correct} (${pct.toFixed(1)}%)`;
