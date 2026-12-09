@@ -73,8 +73,8 @@ table.td{width:100%;border-collapse:collapse;font-size:.85em}.td th,.td td{borde
     <input type="password" id="p-in" placeholder="Password" autocomplete="current-password" required aria-label="Password">
     <label for="role-in" style="font-size:.85em;color:var(--muted)">Account type (when creating an account):</label>
     <select id="role-in"><option value="student">Student</option><option value="teacher">Teacher (sees all accounts on this browser)</option></select>
-    <button type="submit" data-a="login">Sign In</button>
-    <button type="submit" data-a="register" class="green">Create New Account</button>
+    <button type="submit" id="btn-signin">Sign In</button>
+    <button type="button" id="btn-register" class="green">Create New Account</button>
   </form>
 </div></div>
 
@@ -789,15 +789,18 @@ function openModal(id){if(id==="settings-modal"){$("s-dark").checked=!!settings.
  if(id==="calc-modal"){$("calc-in").value="";$("calc-out").textContent="";}$(id).classList.remove("hidden");const f=$(id).querySelector("input,button");if(f)f.focus();}
 function closeModal(id){$(id).classList.add("hidden");}
 
-// Fixed Login Handler for robust button/enter-key handling
+// Fixed Login Handlers
 $("auth-form").addEventListener("submit", async e => {
   e.preventDefault();
-  
-  let action = "login";
-  if (e.submitter && e.submitter.dataset && e.submitter.dataset.a) {
-    action = e.submitter.dataset.a;
-  }
+  handleAuth("login");
+});
 
+$("btn-register").addEventListener("click", async e => {
+  e.preventDefault();
+  handleAuth("register");
+});
+
+async function handleAuth(action) {
   const u = $("u-in").value.trim();
   const p = $("p-in").value;
   const err = t => {
@@ -833,7 +836,7 @@ $("auth-form").addEventListener("submit", async e => {
       err("Invalid username or password. If you are new, click 'Create New Account'.");
     }
   }
-});
+}
 
 function enter(u){
   UN=u; DB=loadDB(); U=DB[u];
@@ -1039,7 +1042,7 @@ function exportCSV(all){const db=all?loadDB():{[UN]:U},rows=[["Date","Student","
  download("prep-results.csv",rows.map(r=>r.map(csvCell).join(",")).join("\n"),"text/csv");}
 function exportBackup(){const o={history:U.history,mistakes:U.mistakes,skills:U.skills,daily:U.daily,streak:U.streak,goal:U.goal};download("prep-backup-"+UN+".json",JSON.stringify(o),"application/json");}
 function tmsg(t,bad){const m=$("tools-msg");m.textContent=t;m.style.color=bad?"var(--bad)":"var(--good)";}
-$("backup-f").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>try{const o=JSON.parse(r.result);if(!Array.isArray(o.history))throw 0;U.history=o.history;U.mistakes=Array.isArray(o.mistakes)?o.mistakes:[];U.skills=o.skills||{};U.daily=o.daily||{};U.streak=o.streak||{last:"",n:0};U.goal=o.goal||20;saveDB();tmsg("Backup restored.");showSetup();}catch(x){tmsg("That file isn't a valid backup.",true);};r.readAsText(f);e.target.value="";});
+$("backup-f").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!Array.isArray(o.history))throw 0;U.history=o.history;U.mistakes=Array.isArray(o.mistakes)?o.mistakes:[];U.skills=o.skills||{};U.daily=o.daily||{};U.streak=o.streak||{last:"",n:0};U.goal=o.goal||20;saveDB();tmsg("Backup restored.");showSetup();}catch(x){tmsg("That file isn't a valid backup.",true);}};r.readAsText(f);e.target.value="";});
 function showTeacher(){DB=loadDB();U=DB[UN];const rows=Object.keys(DB).filter(u=>DB[u].role!=="teacher").map(u=>{const d=DB[u],h=d.history||[],avg=h.length?Math.round(h.reduce((a,x)=>a+x.correct/x.total*100,0)/h.length):"—",
   sk=Object.entries(d.skills||{}).filter(([k,v])=>v.t>=3).sort((a,b)=>a[1].c/a[1].t-b[1].c/b[1].t)[0],last=h.length?h[h.length-1]:null;
   return `<tr><td>${esc(u)}</td><td>${h.length}</td><td>${avg}</td><td>${last?esc(last.date+" · "+last.subName):"—"}</td><td>${d.streak?d.streak.n:0}</td><td>${sk?esc(sk[0])+" ("+Math.round(sk[1].c/sk[1].t*100)+"%)":"—"}</td></tr>`;});
