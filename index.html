@@ -788,20 +788,54 @@ function saveSettings(){settings.dark=$("s-dark").checked;settings.font=parseFlo
 function openModal(id){if(id==="settings-modal"){$("s-dark").checked=!!settings.dark;$("s-font").value=String(settings.font||1);$("s-hide").checked=!!settings.hide;$("s-goal").value=U?U.goal:20;}
  if(id==="calc-modal"){$("calc-in").value="";$("calc-out").textContent="";}$(id).classList.remove("hidden");const f=$(id).querySelector("input,button");if(f)f.focus();}
 function closeModal(id){$(id).classList.add("hidden");}
+$("auth-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  
+  // Safely determine action: fallback to "login" if submitter isn't registered or when triggered via Enter key
+  let action = "login";
+  if (e.submitter && e.submitter.dataset && e.submitter.dataset.a) {
+    action = e.submitter.dataset.a;
+  }
 
-$("auth-form").addEventListener("submit",async e=>{
-  e.preventDefault();const action=e.submitter?e.submitter.dataset.a:"login",u=$("u-in").value.trim(),p=$("p-in").value;
-  const err=t=>{$("login-err").textContent=t;$("login-err").classList.remove("hidden");};$("login-err").classList.add("hidden");$("login-msg").classList.add("hidden");
-  if(u.length<2||u.length>30||BLOCKED.includes(u))return err("Choose a username of 2–30 characters (that name is not allowed).");
-  DB=loadDB();const h=await hashPw(u,p);
-  if(action==="register"){if(has(DB,u))return err("Username already exists.");if(p.length<4)return err("Use a password of at least 4 characters.");
-    DB[u]=newUser(h,$("role-in").value);if(!saveDB())return err("Could not save (browser storage unavailable).");sessionStorage.setItem(USER_KEY,u);enter(u);}
-  else{if(has(DB,u)&&DB[u].pw===h){sessionStorage.setItem(USER_KEY,u);enter(u);}else err("Invalid credentials.");}});
-function enter(u){DB=loadDB();UN=u;U=DB[u];["history","mistakes"].forEach(k=>{if(!Array.isArray(U[k]))U[k]=[];});["skills","daily"].forEach(k=>{if(!U[k])U[k]={};});if(!U.streak)U.streak={last:"",n:0};if(!U.goal)U.goal=20;showSetup();}
-function logout(msg){stopTimer();S=null;U=null;UN=null;sessionStorage.removeItem(USER_KEY);$("u-in").value="";$("p-in").value="";$("login-err").classList.add("hidden");
- const m=$("login-msg");if(typeof msg==="string"&&msg){m.textContent=msg;m.classList.remove("hidden");}else m.classList.add("hidden");showView("view-login");}
+  const u = $("u-in").value.trim();
+  const p = $("p-in").value;
+  const err = t => {
+    $("login-err").textContent = t;
+    $("login-err").classList.remove("hidden");
+    $("login-msg").classList.add("hidden");
+  };
+  
+  $("login-err").classList.add("hidden");
+  $("login-msg").classList.add("hidden");
 
-// ===================== SETUP SCREEN =====================
+  if (u.length < 2 || u.length > 30 || BLOCKED.includes(u)) {
+    return err("Choose a username of 2–30 characters (that name is not allowed).");
+  }
+
+  DB = loadDB();
+  const h = await hashPw(u, p);
+
+  if (action === "register") {
+    if (has(DB, u)) return err("Username already exists. Please sign in.");
+    if (p.length < 4) return err("Use a password of at least 4 characters.");
+    
+    // Create new account object and save
+    DB[u] = newUser(h, $("role-in").value);
+    if (!saveDB()) return err("Could not save (browser storage unavailable).");
+    
+    // Save session and enter setup
+    sessionStorage.setItem(USER_KEY, u);
+    enter(u);
+  } else {
+    // Login action
+    if (has(DB, u) && DB[u].pw === h) {
+      sessionStorage.setItem(USER_KEY, u);
+      enter(u);
+    } else {
+      err("Invalid username or password. If you are new, click 'Create New Account'.");
+    }
+  }
+});
 const curSub=()=>SUBJECTS.find(s=>s.id===$("subject").value)||SUBJECTS[0];
 const curSec=()=>curSub().sections[+$("section").value||0]||curSub().sections[0];
 let setupReady=false;
