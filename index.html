@@ -323,7 +323,7 @@ function normalizeQ(r,d){
     if(ch.length<2||ch.length>5)return{err:"needs 2 to 5 answer choices"};
     if(ch.some(x=>x===""))return{err:"an answer choice is blank"};
     if(new Set(ch.map(x=>x.toLowerCase())).size!==ch.length)return{err:"two answer choices are identical"};
-    if(idx<0){const a=s(ans),m=a.match(/^$$?([A-Ea-e])$$?\.?$/);
+    if(idx<0){const a=s(ans),m=a.match(/^\(?([A-Ea-e])\)?\.?$/);
       if(m)idx=m[1].toUpperCase().charCodeAt(0)-65;
       else if(r.answerIndex!==undefined&&Number.isInteger(Number(r.answerIndex)))idx=Number(r.answerIndex);
       else idx=ch.findIndex(x=>x.toLowerCase()===a.toLowerCase());}
