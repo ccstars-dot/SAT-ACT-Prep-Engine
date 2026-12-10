@@ -55,6 +55,8 @@ body.dark .qb{color:var(--ink)}.qb.ans{background:var(--accent);color:#fff;borde
 canvas{max-width:100%}
 table.td{width:100%;border-collapse:collapse;font-size:.85em}.td th,.td td{border:1px solid var(--grid);padding:6px;text-align:left}
 .okmsg{color:var(--good)}.errmsg{color:var(--bad)}
+.dropzone{border:2px dashed var(--accent);padding:16px;border-radius:8px;text-align:center;background:var(--soft);margin-bottom:12px;transition:background 0.2s}
+.dropzone.dragover{background:var(--soft2);border-color:var(--good)}
 @media(max-width:800px){.tc{flex-direction:column;height:auto}.subbar{flex-direction:column}}
 @media print{body{background:#fff;color:#000}.np,.mb{display:none!important}#view-finish{display:block!important}#review{max-height:none!important}}
 </style>
@@ -219,7 +221,12 @@ table.td{width:100%;border-collapse:collapse;font-size:.85em}.td th,.td td{borde
   <div class="row">
     <div><label for="ex-mins"><strong>Time limit, minutes (optional)</strong></label><input type="number" id="ex-mins" min="0" max="600" placeholder="e.g. 160"></div>
     <div><label for="ex-levels"><strong>Achievement levels (optional)</strong></label><input type="text" id="ex-levels" placeholder="0:Level 1, 40:Level 2, 60:Level 3, 80:Level 4"></div></div>
-  <label for="ex-file"><strong>Choose a file</strong> (.csv, .tsv, .txt or .json)</label><input type="file" id="ex-file" accept=".csv,.tsv,.txt,.json">
+  
+  <div id="drop-zone" class="dropzone" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDropFile(event)">
+    📂 <strong>Drag and drop your exam file here</strong> (.csv, .tsv, .txt, .json) or <label for="ex-file" style="color:var(--accent);cursor:pointer;text-decoration:underline">browse file</label>
+    <input type="file" id="ex-file" accept=".csv,.tsv,.txt,.json" class="hidden" onchange="onFileSelected(this)">
+  </div>
+
   <label for="ex-paste"><strong>…or paste rows</strong> (include the header row)</label><textarea id="ex-paste" placeholder="question&#9;A&#9;B&#9;C&#9;D&#9;answer&#9;skill&#9;explanation"></textarea>
   <div class="row"><button type="button" class="green" onclick="doImport()">⬆ Import questions</button>
     <button type="button" class="gray" onclick="csvTemplate()">⬇ CSV template</button><button type="button" class="gray" onclick="jsonTemplate()">⬇ JSON template</button></div>
@@ -281,7 +288,7 @@ function isCorrect(q,a){if(a===undefined||a===null||a==="")return false;
 function ansText(q,a){if(a===undefined||a===null||a==="")return "Unanswered";if(q.type==="grid")return String(a);const f=q.options.find(o=>o[0]===a);return f?`(${f[0]}) ${f[1]}`:String(a);}
 const corrText=q=>q.type==="grid"?q.accept.join("  or  "):ansText(q,q.answer);
 
-// ---- importing: CSV/TSV parsing, validation, exam helpers ----
+// ---- importing: CSV/TSV parsing, validation, drag & drop ----
 function parseDelimited(text){
   text=String(text).replace(/^\uFEFF/,"");
   const first=text.split(/\r?\n/)[0]||"";
@@ -342,6 +349,13 @@ function levelFor(levels,pc){let r=null;(levels||[]).forEach(l=>{if(pc>=l.min)r=
 const slug=name=>String(name).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"exam";
 const needPct=(c,t,tg)=>{for(let k=c;k<=t;k++)if(Math.round(k*100/t)>=tg)return k-c;return null;};
 
+// Drag and drop handlers
+function onDragOver(e){e.preventDefault();e.stopPropagation();$("drop-zone").classList.add("dragover");}
+function onDragLeave(e){e.preventDefault();e.stopPropagation();$("drop-zone").classList.remove("dragover");}
+function onDropFile(e){e.preventDefault();e.stopPropagation();$("drop-zone").classList.remove("dragover");const f=e.dataTransfer.files[0];if(f)processFile(f);}
+function onFileSelected(input){if(input.files[0])processFile(input.files[0]);}
+function processFile(file){if(!file)return;if(!$("ex-name").value)$("ex-name").value=file.name.replace(/\.[^.]+$/,"");const r=new FileReader();r.onload=()=>importText(r.result,file.name);r.onerror=()=>{$("ex-msg").innerHTML=`<span class="errmsg">Could not read that file.</span>`;};r.readAsText(file);}
+
 // ===================== SCORING =====================
 function interp(a,p){p=Math.max(0,Math.min(1,p));for(let i=1;i<a.length;i++)if(p<=a[i][0]){const[x0,y0]=a[i-1],[x1,y1]=a[i];return y0+(y1-y0)*((p-x0)/((x1-x0)||1));}return a[a.length-1][1];}
 const TAB={
@@ -364,7 +378,7 @@ const tRange=s=>s.kind==="SAT"?[200,800]:s.kind==="ACT"?[1,36]:s.ap?[1,5]:[0,100
 const tDef=s=>s.kind==="SAT"?700:s.kind==="ACT"?30:s.ap?4:85;
 
 // ===================== BANK PLUMBING =====================
-const F=(skill,d,passage,question,correct,wrong,expl)=>{const it={skill,diff:d,passage,question,correct,wrong,expl};return{d,skill,g:false,make:()=>it};};
+const F=(skill,d,passage,question,correct,wrong,expl)=>({d,skill,g:false,make:()=>({skill,diff:d,passage,question,correct,wrong,expl})});
 const Q=(skill,d,question,correct,wrong,expl)=>F(skill,d,"",question,correct,wrong,expl);
 const G=(skill,d,fn)=>({d,skill,g:true,make:()=>{const it=fn();it.skill=it.skill||skill;it.diff=it.diff||d;return it;}});
 const GRP=(skill,d,items)=>({d,skill,g:false,make:()=>items.map(i=>Object.assign({skill,diff:d},i))});
@@ -380,7 +394,6 @@ function entriesOf(sub,sec,srcMode,examId){
   if(srcMode==="exam")e=examEntries(examSel(sub,sec,examId));
   return e;}
 const genCap=sub=>(sub.kind==="SAT"||sub.kind==="ACT")?10:3;
-function capacity(entries,sub){let n=0;const gc=genCap(sub);entries.forEach(e=>{const m=e.make();const k=Array.isArray(m)?m.length:1;n+=e.g?gc*k:k;});return n;}
 const WEIGHTS={mixed:[.35,.40,.25],hard:[.10,.40,.50],easy:[.55,.40,.05]};
 function build(sub,sec,count,o){
   o=o||{};let ents=entriesOf(sub,sec,o.src||"practice");if(o.skill)ents=ents.filter(e=>e.skill===o.skill);if(!ents.length)return[];
@@ -943,7 +956,7 @@ function drawProgress(){const c=$("chart"),x=c.getContext("2d"),sub=curSub(),sec
  const H=U.history.filter(h=>h.subId===sub.id&&h.score!=null&&(isEx?(h.mode==="exam"&&(!exId||exId==="__all"||h.examId===exId)):(h.sec===sec.name&&h.mode==="full"))).slice(-12);
  $("chart-sub").textContent=isEx?"(% correct on full exam-set attempts)":"(full-length attempts of this section)";
  x.font="12px Arial";x.fillStyle=ink;
- if(!H.length){x.fillText(isEx?"Complete a full exam-set run to see your progress here.":"Complete a full-length section to see your progress here.",20,110);return;}
+ if(!H.length){x.fillText(isEx?"Complete a full exam-set run to see your progress here.":"Complete a full-length section to see your progress here.",20,110);return;}$ha=[];
  const[lo,hi]=isEx?[0,100]:tRange(sub),L=45,R=15,T=15,B=28,w=c.width-L-R,h=c.height-T-B,X=i=>L+(H.length===1?w/2:i*w/(H.length-1)),Y=v=>T+h-(v-lo)/((hi-lo)||1)*h;
  x.strokeStyle=gr;for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;x.beginPath();x.moveTo(L,Y(v));x.lineTo(L+w,Y(v));x.stroke();x.fillStyle=ink;x.fillText(String(Math.round(v)),5,Y(v)+4);}
  x.strokeStyle=ac;x.lineWidth=2;x.beginPath();H.forEach((p,i)=>{i?x.lineTo(X(i),Y(p.score)):x.moveTo(X(i),Y(p.score));});x.stroke();
@@ -1148,7 +1161,7 @@ function importText(text,fname){
    groups[nmx].forEach(q=>{const k=qKey(q);if(seen.has(k)){dup++;return;}seen.add(k);ex.qs.push(q);added++;});touched.push(ex);});
   if(!saveExams()){loadExamStore();rebuildSubjects();throw new Error("Your browser's storage is full. Delete an exam set, or use image links instead of embedded images.");}
   const list=errs.length?`<details style="margin-top:6px"><summary class="errmsg">${errs.length} row${errs.length>1?"s":""} skipped</summary><ul>${errs.slice(0,15).map(e=>`<li>${esc(e)}</li>`).join("")}</ul></details>`:"";
-  msg(`<span class="okmsg">✅ Added ${added} question${added===1?"":"s"} to ${touched.map(x=>"“"+esc(x.name)+"”").join(", ")} (${esc(sub.name)}).${dup?` ${dup} duplicate${dup>1?"s":""} skipped.`:""}</span>${list}`);
+  msg(`<span class="okmsg">✅ Added ${added} question${added==1?"":"s"} to ${touched.map(x=>"“"+esc(x.name)+"”").join(", ")} (${esc(sub.name)}).${dup?` ${dup} duplicate${dup>1?"s":""} skipped.`:""}</span>${list}`);
   $("ex-file").value="";$("ex-paste").value="";
   buildSubjectSelect(sub.id);onSubject();const si=sub.sections.findIndex(s=>s.name===secName);if(si>=0)$("section").value=String(si);
   $("source").value="exam";targetTouched=false;syncTarget(true);onSection();$("examsel").value=touched[0].id;onSection();
