@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SAT / ACT / HS Course Prep Engine</title>
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--ink:#111827;--muted:#6b7280;--line:#d1d5db;--accent:#2563eb;--soft:#eff6ff;--soft2:#f8fafc;--good:#059669;--bad:#dc2626;--warn:#f59e0b;--axis:#475569;--grid:#e2e8f0;--top:#1e3a8a;--sub:#e0e7ff;--subink:#1e3a8a;--fs:1}
+body.dark{--bg:#0b1220;--card:#162033;--ink:#e5e7eb;--muted:#94a3b8;--line:#334155;--accent:#60a5fa;--soft:#1e2a44;--soft2:#1b263b;--axis:#94a3b8;--grid:#2b3a55;--top:#0f1a30;--sub:#1b2744;--subink:#bfdbfe}
+*{box-sizing:border-box}
+body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);margin:0;color:var(--ink);font-size:calc(15px*var(--fs))}
+.hidden{display:none!important}.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.screen{display:flex;justify-content:center;align-items:flex-start;min-height:100vh;padding:20px}
+.screen.mid{align-items:center}
+.card{background:var(--card);padding:26px;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.12);width:100%;max-width:800px}
+input[type=text],input[type=password],input[type=number],select,textarea{width:100%;padding:10px;margin:6px 0 12px;border-radius:5px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:1em;font-family:inherit}
+textarea{min-height:90px;resize:vertical}
+button{width:100%;padding:10px 14px;margin:6px 0;border-radius:5px;border:none;background:var(--accent);color:#fff;font-weight:bold;cursor:pointer;font-size:1em}
+body.dark button{color:#0b1220}
+.sm{width:auto;padding:6px 12px;margin:0;font-size:.85em}
+.gray{background:#6b7280}.green{background:#10b981}.red{background:#dc2626}.amber{background:#f59e0b}.dk{background:#4b5563}
+body.dark .gray,body.dark .dk,body.dark .red{color:#fff}
+.hdr{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:150px}
+.box{background:var(--soft);border:1px solid var(--line);padding:12px;border-radius:8px;margin:12px 0;font-size:.9em;line-height:1.5}.box.p{background:var(--soft2)}
+.tag{display:inline-block;background:var(--soft);padding:3px 8px;border-radius:4px;font-weight:bold;font-size:.82em;border:1px solid var(--line);margin:2px 4px 2px 0}
+table.ov{width:100%;border-collapse:collapse;font-size:.82em;margin-top:8px}
+.ov th,.ov td{border:1px solid var(--grid);padding:6px 8px;text-align:left;vertical-align:top}.ov th{background:var(--soft2)}
+.ov tr.sel{background:var(--soft);font-weight:bold}.ov tr.frq{opacity:.75;font-style:italic}
+.bar{background:var(--grid);border-radius:6px;height:10px;overflow:hidden}.bar>div{height:100%;background:var(--accent)}
+.gb{background:var(--card);border:1px solid var(--line);padding:10px;border-radius:6px;margin:12px 0;text-align:center}.gb svg,.gb img{max-width:100%;height:auto}
+.mt{width:100%;border-collapse:collapse;margin:6px 0;font-size:.9em}.mt th,.mt td{border:1px solid var(--axis);padding:6px;text-align:center}.mt th{background:var(--grid)}
+svg .ax{stroke:var(--axis);stroke-width:1.5;fill:none}svg .gr{stroke:var(--grid)}svg .tx{fill:var(--ink);font-size:10px;font-family:Arial}
+svg .pl{stroke:var(--accent);stroke-width:2.5;fill:none}svg .pt{fill:var(--accent)}svg .hl{stroke:var(--bad);stroke-width:2}
+.top{background:var(--top);color:#fff;padding:10px 20px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.subbar{background:var(--sub);color:var(--subink);padding:6px 20px;font-size:.8em;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tb{width:auto;margin:0 0 0 6px;padding:5px 10px;font-size:.8em;background:#3b82f6;color:#fff}
+#warn{background:#fef3c7;color:#92400e;padding:8px;font-weight:bold;text-align:center}
+.tc{display:flex;height:calc(100vh - 130px);min-height:420px;padding:12px;gap:12px}
+.panel{flex:1;background:var(--card);padding:22px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.12);overflow-y:auto}
+.opt{display:flex;align-items:flex-start;gap:6px;border:1px solid var(--line);border-radius:8px;padding:10px;margin:10px 0}
+.opt label{flex:1;cursor:pointer;display:flex;gap:8px}.opt.sel{border-color:var(--accent);background:var(--soft)}
+.opt.elim .ot{text-decoration:line-through;opacity:.5}.opt.right{border-color:var(--good);background:rgba(5,150,105,.14)}.opt.wrong{border-color:var(--bad);background:rgba(220,38,38,.12)}
+.xb{width:auto;margin:0;padding:2px 8px;background:transparent;color:var(--muted);border:1px solid var(--line);font-size:.8em}
+#pause{display:none;position:fixed;inset:0;background:rgba(17,24,39,.97);color:#fff;z-index:100;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.mb{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:120;display:flex;justify-content:center;align-items:center;padding:16px}
+.modal{background:var(--card);border-radius:10px;padding:22px;max-width:620px;width:100%;max-height:90vh;overflow-y:auto}
+.qg{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:8px;margin:12px 0}
+.qb{margin:0;padding:10px 0;background:var(--card);color:var(--ink);border:2px dashed var(--line);position:relative}
+body.dark .qb{color:var(--ink)}.qb.ans{background:var(--accent);color:#fff;border:2px solid var(--accent)}.qb.cur{outline:3px solid var(--warn)}
+.qb .fl{position:absolute;top:-8px;right:-4px;font-size:.8em}
+.ri{background:var(--soft2);border:1px solid var(--line);padding:12px;border-radius:6px;margin-bottom:10px;font-size:.85em}
+.ck{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.ck button{margin:0;padding:10px 0}
+canvas{max-width:100%}
+table.td{width:100%;border-collapse:collapse;font-size:.85em}.td th,.td td{border:1px solid var(--grid);padding:6px;text-align:left}
+.okmsg{color:var(--good)}.errmsg{color:var(--bad)}
+.dropzone{border:2px dashed var(--accent);padding:16px;border-radius:8px;text-align:center;background:var(--soft);margin-bottom:12px;transition:background 0.2s}
+.dropzone.dragover{background:var(--soft2);border-color:var(--good)}
+@media(max-width:800px){.tc{flex-direction:column;height:auto}.subbar{flex-direction:column}}
+@media print{body{background:#fff;color:#000}.np,.mb{display:none!important}#view-finish{display:block!important}#review{max-height:none!important}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+</head>
+<body>
+<div id="live" class="sr" aria-live="polite"></div>
+
+<!-- LOGIN -->
+<div id="view-login" class="screen mid"><div class="card" style="max-width:370px">
+  <div class="hdr"><h2 style="margin:0">Prep Engine</h2><button class="sm dk" type="button" onclick="openModal('settings-modal')" aria-label="Settings">⚙</button></div>
+  <p style="color:var(--muted);font-size:.85em">SAT, ACT, high-school courses, past EOCs and district exams.</p>
+  <p id="login-msg" class="hidden" style="color:var(--good)"></p>
+  <p id="login-err" class="hidden" role="alert" style="color:var(--bad)"></p>
+  <form id="auth-form">
+    <input type="text" id="u-in" placeholder="Username (optional)" autocomplete="username" aria-label="Username">
+    <input type="password" id="p-in" placeholder="Password (optional)" autocomplete="current-password" aria-label="Password">
+    <label for="role-in" style="font-size:.85em;color:var(--muted)">Account type (when creating an account):</label>
+    <select id="role-in"><option value="student">Student</option><option value="teacher">Teacher (sees all accounts on this browser)</option></select>
+    <button type="button" id="sign-in-btn" class="" onclick="handleAuthFromButton('continue')">Sign In</button>
+    <button type="button" id="create-account-btn" class="green" onclick="handleAuthFromButton('continue')">Create New Account</button>
+  </form>
+</div></div>
+
+<!-- SETUP -->
+<div id="view-setup" class="screen hidden"><div class="card">
+  <div class="hdr"><h2 style="margin:0">Welcome, <span id="who"></span></h2>
+    <div class="row" style="flex:none;gap:6px">
+      <button id="t-btn" type="button" class="sm amber hidden" onclick="showTeacher()">👩‍🏫 Teacher</button>
+      <button type="button" class="sm dk" onclick="openModal('settings-modal')">⚙ Settings</button>
+      <button type="button" class="sm red" onclick="logout()">Log Out</button></div></div>
+  <div class="box p"><div id="streak" style="font-weight:bold"></div><div class="bar" style="margin-top:6px"><div id="goalfill" style="width:0"></div></div></div>
+  <div id="est" class="box hidden"></div>
+  <div id="resume" class="box hidden"><strong>Saved session found</strong><p id="resume-d" style="margin:6px 0"></p>
+    <button type="button" class="green" onclick="resumeSaved()">▶ Resume</button><button type="button" class="gray" onclick="discardSaved()">Discard saved session</button></div>
+  <div id="mist" class="box hidden"></div>
+  <form id="setup-form">
+    <div class="row">
+      <div><label for="subject"><strong>Exam Mode / Subject:</strong></label><select id="subject" onchange="onSubject()"></select></div>
+      <div><label for="section"><strong>Section:</strong></label><select id="section" onchange="onSection()"></select></div></div>
+    <div class="row">
+      <div><label for="source"><strong>Question source:</strong></label><select id="source" onchange="onSource()">
+        <option value="practice">Built-in practice questions</option>
+        <option value="exam">Exam set: past EOC / district / teacher-made</option>
+        <option value="mixed">Mixed: built-in + all my imported questions</option></select></div>
+      <div id="exam-wrap" class="hidden"><label for="examsel"><strong>Exam set:</strong></label><select id="examsel" onchange="onSection()"></select></div></div>
+    <div id="order-wrap" class="hidden"><label for="order"><strong>Question order:</strong></label>
+      <select id="order"><option value="keep">Keep original order (like the real exam)</option><option value="shuffle">Shuffle questions</option></select></div>
+    <button type="button" class="gray" onclick="openExams()">📚 Manage exam sets &amp; import questions</button>
+    <div class="row">
+      <div><label for="length"><strong>Practice length:</strong></label><select id="length" onchange="onSection()">
+        <option value="full">Full section (official format)</option><option value="mini">Mini quiz (10 questions)</option><option value="skill">Skill drill (10 questions)</option></select></div>
+      <div id="skill-wrap" class="hidden"><label for="skill"><strong>Skill / standard:</strong></label><select id="skill"></select></div></div>
+    <div class="row">
+      <div><label for="timing"><strong>Timing:</strong></label><select id="timing"><option value="timed">Timed</option><option value="untimed">Untimed</option></select></div>
+      <div><label for="feedback"><strong>Feedback:</strong></label><select id="feedback"><option value="end">Results at the end</option><option value="instant">Check each answer (instant)</option></select></div></div>
+    <div class="row">
+      <div><label for="grade"><strong>Grade level:</strong></label><select id="grade"><option>9th</option><option>10th</option><option selected>11th</option><option>12th</option></select></div>
+      <div><label for="target"><strong id="target-l">Target:</strong></label><input type="text" id="target" oninput="targetTouched=true"></div></div>
+    <div id="info" class="box p"></div>
+    <p id="launch-msg" class="hidden" role="alert" style="color:var(--bad)"></p>
+    <button type="submit">Launch Selected Portion</button>
+  </form>
+  <div style="margin-top:14px"><strong style="font-size:.95em">Section Comparison &amp; Cross-Exam Equivalents:</strong>
+    <table class="ov"><thead><tr><th>Portion</th><th>Length</th><th>Cross-Exam Match</th></tr></thead><tbody id="cmp"></tbody></table>
+    <p id="cmp-note" style="font-size:.75em;color:var(--muted)"></p></div>
+  <div class="box p"><strong>Progress</strong> <span id="chart-sub" style="font-size:.85em;color:var(--muted)"></span><canvas id="chart" width="700" height="220" aria-label="Score history"></canvas></div>
+  <div id="hist" class="box p hidden"><strong>Recent sessions</strong><ul id="hist-l" style="margin:8px 0 0 18px;padding:0"></ul></div>
+  <details class="box p"><summary><strong>Data tools</strong></summary>
+    <div class="row" style="margin-top:8px">
+      <button type="button" class="gray" onclick="openExams()">📚 Exam sets</button>
+      <button type="button" class="gray" onclick="exportCSV()">⬇ Results (CSV)</button>
+      <button type="button" class="gray" onclick="exportBackup()">⬇ Backup progress (JSON)</button>
+      <button type="button" class="gray" onclick="$('backup-f').click()">⬆ Restore backup</button></div>
+    <input type="file" id="backup-f" accept=".json" class="hidden">
+    <p id="tools-msg" style="font-size:.85em" role="status"></p></details>
+</div></div>
+
+<!-- TEACHER -->
+<div id="view-teacher" class="screen hidden"><div class="card" style="max-width:980px">
+  <div class="hdr"><h2 style="margin:0">Teacher Dashboard</h2><div class="row" style="flex:none">
+    <button class="sm gray" type="button" onclick="exportCSV(true)">⬇ All results (CSV)</button><button class="sm" type="button" onclick="showSetup()">← Back</button></div></div>
+  <p style="font-size:.85em;color:var(--muted)">Shows student accounts stored in <em>this browser</em> only.</p>
+  <div style="overflow-x:auto"><table class="td"><thead><tr><th>Student</th><th>Sessions</th><th>Avg %</th><th>Last session</th><th>Streak</th><th>Weakest skill</th></tr></thead><tbody id="t-body"></tbody></table></div>
+</div></div>
+
+<!-- TEST -->
+<div id="view-test" class="hidden">
+  <div class="top"><div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><strong id="t-title"></strong>
+    <button type="button" id="pause-b" class="tb" style="background:#f59e0b" onclick="togglePause()">⏸ Pause</button>
+    <button type="button" class="tb" onclick="openModal('calc-modal')">🧮 Calculator</button>
+    <button type="button" class="tb" onclick="openRef()">📐 Reference</button>
+    <button type="button" class="tb" onclick="openModal('settings-modal')" aria-label="Settings">⚙</button></div>
+    <div>Answered: <span id="t-ans">0 / 0</span> &nbsp;|&nbsp; <span id="timer" style="color:#fecdd3;font-size:1.2em;font-weight:bold">--:--</span>
+    <button type="button" class="tb" onclick="toggleTimer()" aria-label="Show or hide timer">👁</button></div></div>
+  <div class="subbar"><span><strong>⇄ Cross-Exam Match:</strong> <span id="t-eq"></span></span><span><strong id="t-mod"></strong> &nbsp;<strong>Scale:</strong> <span id="t-scale"></span></span></div>
+  <div id="warn" class="hidden" role="alert"></div>
+  <div id="pause"><h2>Test Paused</h2><p style="color:#d1d5db">The timer is stopped and questions are hidden.</p><button type="button" class="green" style="width:auto;padding:12px 28px" onclick="togglePause()">▶ Resume</button></div>
+  <div class="tc">
+    <div class="panel"><div id="q-src" class="tag hidden"></div><h3 id="q-count" style="margin-top:0"></h3><div id="q-vis"></div><p id="q-pass" style="line-height:1.6;white-space:pre-line"></p><p><strong id="q-text"></strong></p></div>
+    <div class="panel" style="background:var(--soft2)">
+      <h3 style="margin-top:0">Select your response:</h3><div id="opts"></div><div id="fb" class="box hidden" role="status"></div>
+      <div class="row" style="margin-top:10px"><button type="button" id="flag-b" class="amber" onclick="toggleFlag()">⚑ Mark for review</button>
+        <button type="button" id="check-b" class="green hidden" onclick="checkAnswer()">✔ Check answer</button></div>
+      <div style="display:flex;gap:10px;margin-top:14px"><button type="button" id="prev-b" class="gray" onclick="nav(-1)">← Previous</button>
+        <button type="button" class="dk" onclick="openNavigator()">▦ Questions</button><button type="button" id="next-b" onclick="nav(1)">Next →</button></div>
+      <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="dk" style="font-size:.8em" onclick="saveExit(false)">💾 Save &amp; Exit</button>
+        <button type="button" class="red" style="font-size:.8em" onclick="saveExit(true)">💾 Save &amp; Log Out</button></div>
+      <p style="font-size:.72em;color:var(--muted)">Keys: A–E choose · Shift+A–E cross out · ←/→ move · F flag · N navigator · P pause</p></div></div>
+</div>
+
+<div id="view-module" class="screen mid hidden"><div class="card" style="max-width:520px;text-align:center"><h2 id="m-title"></h2><p id="m-text" style="line-height:1.6"></p>
+  <button type="button" class="green" onclick="nextModule()">Start next module →</button></div></div>
+
+<!-- FINISH -->
+<div id="view-finish" class="screen hidden"><div class="card">
+  <h2 id="f-title" style="margin-top:0;text-align:center"></h2><p id="f-stats" style="text-align:center"></p>
+  <h3 id="f-score" style="color:var(--accent);text-align:center"></h3>
+  <div id="f-note" class="box p" style="font-size:.8em"></div><div id="f-gap" class="box"></div>
+  <h4 style="border-bottom:2px solid var(--grid);padding-bottom:4px">Skill / standard breakdown</h4><div id="f-skills"></div>
+  <h4 style="border-bottom:2px solid var(--grid);padding-bottom:4px">Review, answers &amp; explanations</h4>
+  <div class="np" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button type="button" class="sm gray" onclick="renderReview('all')">All</button>
+    <button type="button" class="sm gray" onclick="renderReview('wrong')">Incorrect / unanswered</button><button type="button" class="sm gray" onclick="renderReview('flag')">Flagged</button></div>
+  <div id="review" style="max-height:420px;overflow-y:auto;margin-bottom:14px"></div>
+  <div class="np row"><button type="button" class="gray" onclick="window.print()">🖨 Print</button><button type="button" class="gray" onclick="exportCSV()">⬇ CSV</button>
+    <button type="button" id="retry-b" class="amber" onclick="startMistakes()">Practice my mistakes</button><button type="button" onclick="showSetup()">← Back to Menu</button></div>
+</div></div>
+
+<!-- MODALS -->
+<div id="nav-modal" class="mb hidden" role="dialog" aria-modal="true" aria-label="Question navigator"><div class="modal">
+  <div class="hdr"><h3 style="margin:0">Review your answers</h3><button class="sm dk" type="button" onclick="closeModal('nav-modal')">✕ Close</button></div>
+  <div id="nav-sum" style="font-size:.9em"></div><div class="qg" id="qg"></div>
+  <p style="font-size:.75em;color:var(--muted)">Filled = answered · dashed = unanswered · 🚩 = marked · yellow outline = current</p>
+  <button type="button" id="sub-b" class="green" onclick="confirmSubmit()">Submit</button></div></div>
+<div id="calc-modal" class="mb hidden" role="dialog" aria-modal="true" aria-label="Calculator"><div class="modal" style="max-width:380px">
+  <div class="hdr"><h3 style="margin:0">Calculator</h3><button class="sm dk" type="button" onclick="closeModal('calc-modal')">✕</button></div>
+  <input type="text" id="calc-in" placeholder="e.g. sqrt(144)+3^2" aria-label="Expression"><div id="calc-out" style="font-size:1.4em;font-weight:bold;min-height:1.6em;text-align:right" aria-live="polite"></div>
+  <label style="font-size:.85em"><input type="checkbox" id="calc-deg" checked> Degrees (uncheck for radians)</label><div class="ck" id="ck"></div>
+  <p style="font-size:.8em"><a href="https://www.desmos.com/calculator" target="_blank" rel="noopener">Open Desmos ↗</a> (internet needed; may be disallowed on real tests)</p></div></div>
+<div id="ref-modal" class="mb hidden" role="dialog" aria-modal="true" aria-label="Reference sheet"><div class="modal">
+  <div class="hdr"><h3 style="margin:0" id="ref-t">Reference</h3><button class="sm dk" type="button" onclick="closeModal('ref-modal')">✕ Close</button></div><div id="ref-b"></div></div></div>
+<div id="settings-modal" class="mb hidden" role="dialog" aria-modal="true" aria-label="Settings"><div class="modal" style="max-width:420px">
+  <div class="hdr"><h3 style="margin:0">Settings</h3><button class="sm dk" type="button" onclick="closeModal('settings-modal')">✕ Close</button></div>
+  <label><input type="checkbox" id="s-dark" onchange="saveSettings()"> Dark mode</label><br><br>
+  <label for="s-font">Text size</label><select id="s-font" onchange="saveSettings()"><option value="0.9">Small</option><option value="1">Normal</option><option value="1.15">Large</option><option value="1.3">Extra large</option></select>
+  <label><input type="checkbox" id="s-hide" onchange="saveSettings()"> Hide the timer (warnings still appear)</label><br><br>
+  <label for="s-goal">Daily goal (questions, saved to your account)</label><input type="number" id="s-goal" min="1" max="500" onchange="saveSettings()">
+  <p style="font-size:.8em;color:var(--muted)">A–E answer · Shift+A–E cross out · ←/→ move · F flag · N navigator · P pause · Esc close</p></div></div>
+
+<!-- EXAM SETS MANAGER -->
+<div id="exam-modal" class="mb hidden" role="dialog" aria-modal="true" aria-label="Exam sets"><div class="modal" style="max-width:780px">
+  <div class="hdr"><h3 style="margin:0">📚 Exam sets &amp; imported questions</h3><button class="sm dk" type="button" onclick="closeModal('exam-modal')">✕ Close</button></div>
+  <div id="exam-list" style="overflow-x:auto"></div>
+  <h4 style="margin-bottom:4px;border-top:2px solid var(--grid);padding-top:12px">Add questions</h4>
+  <p style="font-size:.82em;color:var(--muted);margin-top:0">Import past EOCs, district assessments, or teacher-made questions using CSV or JSON files.</p>
+  <div class="row">
+    <div><label for="ex-name"><strong>Exam set name</strong></label><input type="text" id="ex-name" placeholder="e.g. Algebra 1 EOC 2023 (Form A)"></div>
+    <div><label for="ex-type"><strong>Type</strong></label><select id="ex-type"><option>Past EOC</option><option>District assessment</option><option>Teacher-made</option><option>Released state test</option><option>Textbook / worksheet</option><option>Other</option></select></div></div>
+  <div class="row">
+    <div><label for="ex-sub"><strong>Subject / course</strong></label><select id="ex-sub" onchange="exSubChange()"></select>
+      <input type="text" id="ex-newsub" class="hidden" placeholder="New course name"></div>
+    <div><label for="ex-sec"><strong>Section</strong></label><select id="ex-sec"></select></div></div>
+  <div class="row">
+    <div><label for="ex-mins"><strong>Time limit, minutes (optional)</strong></label><input type="number" id="ex-mins" min="0" max="600" placeholder="e.g. 160"></div>
+    <div><label for="ex-levels"><strong>Achievement levels (optional)</strong></label><input type="text" id="ex-levels" placeholder="0:Level 1, 40:Level 2, 60:Level 3, 80:Level 4"></div></div>
+  
+  <div id="drop-zone" class="dropzone" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDropFile(event)">
+    📂 <strong>Drag and drop your exam or document here</strong> (.pdf, .docx, .txt, .csv, .tsv, .json, .md) or <label for="ex-file" style="color:var(--accent);cursor:pointer;text-decoration:underline">browse file</label>
+    <input type="file" id="ex-file" accept=".pdf,.docx,.txt,.csv,.tsv,.json,.md" class="hidden" onchange="onFileSelected(this)">
+  </div>
+
+  <label for="ex-paste"><strong>…or paste questions or document text</strong> (headers are optional)</label><textarea id="ex-paste" placeholder="Paste a document, worksheet, or question list here. The importer will detect the question, choices, answer, skill, and explanation."></textarea>
+  <div class="row"><button type="button" class="green" onclick="doImport()">⬆ Import questions</button>
+    <button type="button" class="gray" onclick="csvTemplate()">⬇ CSV template</button><button type="button" class="gray" onclick="jsonTemplate()">⬇ JSON template</button></div>
+  <div id="ex-msg" style="font-size:.88em" role="status"></div>
+  <details class="box p"><summary><strong>File format help</strong></summary>
+    <p><strong>Supported files:</strong> PDF, DOCX, TXT, Markdown, CSV, TSV, and JSON. No header row is required. For document-style questions, use numbered prompts with choices labeled A–D (or A–E); optional lines such as <code>Answer:</code>, <code>Skill:</code>, and <code>Explanation:</code> are detected automatically.</p>
+<p><strong>Headerless table order:</strong> question, A, B, C, D, answer, skill, explanation. A header row is also supported when present.</p>
+  </details>
+</div></div>
+
+<script>
+// ===================== HELPERS =====================
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const randInt=(a,b)=>Math.floor(Math.random()*(b-a+1))+a, pick1=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a||1;};
+const fmtN=v=>Math.abs(v-Math.round(v))<1e-9?String(Math.round(v)):String(Math.round(v*100)/100);
+const frac=(n,d)=>{if(d<0){n=-n;d=-d;}const g=gcd(n,d);n/=g;d/=g;return d===1?String(n):n+"/"+d;};
+const sg=n=>n<0?"− "+(-n):"+ "+n;
+const W=(...a)=>a.map(String);
+const LET=["A","B","C","D","E"];
+const DB_KEY="prep_v3_db",USER_KEY="prep_v3_user",SET_KEY="prep_v3_settings",EXAMS_KEY="prep_v4_exams",CSUB_KEY="prep_v4_courses";
+const BLOCKED=["__proto__","constructor","prototype","hasOwnProperty","toString"];
+let DB={},U=null,UN=null,S=null,LAST=null,timerId=null,targetTouched=false,settings={dark:false,font:1,hide:false},EXAMS=[],CSUBS=[];
+
+function tbl(h,rows){return `<div class="gb"><table class="mt"><thead><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;}
+function plot(o){
+  const w=340,h=215,L=48,R=14,T=24,B=44;let s=`<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(o.title||"graph")}">`;
+  if(o.title)s+=`<text class="tx" x="${w/2}" y="13" text-anchor="middle" font-weight="bold">${esc(o.title)}</text>`;
+  const sx=x=>L+(x-o.x0)/((o.x1-o.x0)||1)*(w-L-R),sy=y=>h-B-(y-o.y0)/((o.y1-o.y0)||1)*(h-T-B);
+  for(let i=0;i<=4;i++){const xv=o.x0+(o.x1-o.x0)*i/4,yv=o.y0+(o.y1-o.y0)*i/4;
+    s+=`<line class="gr" x1="${sx(xv)}" x2="${sx(xv)}" y1="${T}" y2="${h-B}"/><text class="tx" x="${sx(xv)}" y="${h-B+13}" text-anchor="middle">${fmtN(xv)}</text>`;
+    s+=`<line class="gr" x1="${L}" x2="${w-R}" y1="${sy(yv)}" y2="${sy(yv)}"/><text class="tx" x="${L-5}" y="${sy(yv)+3}" text-anchor="end">${fmtN(yv)}</text>`;}
+  s+=`<line class="ax" x1="${L}" y1="${h-B}" x2="${w-R}" y2="${h-B}"/><line class="ax" x1="${L}" y1="${T}" x2="${L}" y2="${h-B}"/>`;
+  if(o.ref)s+=`<line class="hl" x1="${sx(o.ref[0][0])}" y1="${sy(o.ref[0][1])}" x2="${sx(o.ref[1][0])}" y2="${sy(o.ref[1][1])}"/>`;
+  if(o.line)s+=`<polyline class="pl" points="${o.pts.map(p=>sx(p[0])+","+sy(p[1])).join(" ")}"/>`;
+  o.pts.forEach(p=>{s+=`<circle class="pt" cx="${sx(p[0])}" cy="${sy(p[1])}" r="3.5"/>`;});
+  if(o.xl)s+=`<text class="tx" x="${(L+w-R)/2}" y="${h-4}" text-anchor="middle">${esc(o.xl)}</text>`;
+  if(o.yl)s+=`<text class="tx" transform="translate(11 ${(T+h-B)/2}) rotate(-90)" text-anchor="middle">${esc(o.yl)}</text>`;
+  return `<div class="gb">${s}</svg></div>`;
+}
+
+// ---- questions: normalise, check ----
+const qKey=it=>(it.passage||"")+"|"+(it.question||"")+"|"+String(it.correct!==undefined?it.correct:(it.accept?it.accept[0]:""));
+function autoFill(c,j){const m=String(c).match(/^(\D*?)(-?\d+(?:\.\d+)?)(\D*)$/);if(!m)return null;const n=parseFloat(m[2]),dec=(m[2].split(".")[1]||"").length,step=Math.max(1,Math.round(Math.abs(n)*.1)),v=n+(j%2?1:-1)*step*Math.ceil(j/2);return m[1]+(dec?v.toFixed(dec):String(Math.round(v)))+m[3];}
+function uniq(correct,wrong,filler){const out=[String(correct)];(wrong||[]).forEach(w=>{w=String(w);if(!out.includes(w))out.push(w);});
+  let j=1;while(out.length<4&&j<80){let f=filler?String(filler(j)):autoFill(correct,j);if(f===null||f===undefined)f=`None of these (${j})`;if(!out.includes(f))out.push(f);j++;}return out.slice(0,4);}
+function mk(it){
+  const b={passage:it.passage||"",question:it.question||"",visual:it.visual||"",skill:it.skill||"General",diff:it.diff||2,expl:it.expl||"",src:it.source||"",k:qKey(it)};
+  if(it.grid)return Object.assign(b,{type:"grid",accept:it.accept.map(String),answer:String(it.accept[0]),options:[]});
+  if(it.choices){let ch=it.choices.map((t,i)=>({t:String(t),ok:i===it.ans}));if(it.shuffle)ch=shuffle(ch);return Object.assign(b,{type:"mc",options:ch.map((o,i)=>[LET[i],o.t]),answer:LET[ch.findIndex(o=>o.ok)]});}
+  const o=shuffle(uniq(it.correct,it.wrong,it.filler));return Object.assign(b,{type:"mc",options:o.map((t,i)=>[LET[i],t]),answer:LET[o.indexOf(String(it.correct))]});}
+function parseNum(s){s=String(s).trim().replace(/−/g,"-").replace(/\s+/g,"");
+  if(/^-?\d+(\.\d+)?\/-?\d+(\.\d+)?$/.test(s)){const[a,b]=s.split("/").map(Number);return b===0?NaN:a/b;}
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(s)?Number(s):NaN;}
+function isCorrect(q,a){if(a===undefined||a===null||a==="")return false;
+  if(q.type==="grid"){const v=parseNum(a);if(isNaN(v))return false;return q.accept.some(x=>{const t=parseNum(x);return Number.isInteger(t)?Math.abs(v-t)<1e-9:Math.abs(v-t)<=.005;});}
+  return a===q.answer;}
+function ansText(q,a){if(a===undefined||a===null||a==="")return "Unanswered";if(q.type==="grid")return String(a);const f=q.options.find(o=>o[0]===a);return f?`(${f[0]}) ${f[1]}`:String(a);}
+const corrText=q=>q.type==="grid"?q.accept.join("  or  "):ansText(q,q.answer);
+
+// ---- importing: CSV/TSV parsing, validation, drag & drop ----
+function parseDelimited(text){
+  text=String(text).replace(/^\uFEFF/,"");
+  const first=text.split(/\r?\n/)[0]||"";
+  const delim=first.split("\t").length>first.split(",").length?"\t":",";
+  const rows=[];let row=[],cell="",inQ=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(inQ){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++;}else inQ=false;}else cell+=c;}
+    else if(c==='"'&&cell==="")inQ=true;
+    else if(c===delim){row.push(cell);cell="";}
+    else if(c==="\n"||c==="\r"){if(c==="\r"&&text[i+1]==="\n")i++;row.push(cell);cell="";if(row.some(x=>x.trim()!==""))rows.push(row);row=[];}
+    else cell+=c;}
+  row.push(cell);if(row.some(x=>x.trim()!==""))rows.push(row);return rows;}
+const HDR={question:"question",stem:"question",prompt:"question",q:"question",a:"A",b:"B",c:"C",d:"D",e:"E",choicea:"A",choiceb:"B",choicec:"C",choiced:"D",choicee:"E",optiona:"A",optionb:"B",optionc:"C",optiond:"D",optione:"E",
+ answer:"answer",correct:"answer",key:"answer",correctanswer:"answer",answerkey:"answer",explanation:"expl",expl:"expl",rationale:"expl",passage:"passage",stimulus:"passage",text:"passage",
+ skill:"skill",standard:"skill",topic:"skill",strand:"skill",benchmark:"skill",source:"source",type:"type",qtype:"type",exam:"exam",examname:"exam",form:"exam",
+ image:"image",imageurl:"image",imagealt:"imageAlt",alt:"imageAlt",difficulty:"diff",diff:"diff"};
+function csvToObjects(text){
+ const rows=parseDelimited(text);
+ if(!rows.length)throw new Error("No rows found in the imported file.");
+ const keys=rows[0].map(h=>HDR[h.toLowerCase().replace(/[^a-z]/g,"")]||null);
+ const hasHeader=keys.includes("question");
+ const data=hasHeader?rows.slice(1):rows;
+ return data.map(r=>{
+  const o={};
+  if(hasHeader)keys.forEach((k,j)=>{if(k&&r[j]!==undefined&&r[j].trim()!=="")o[k]=r[j].trim();});
+  else ["question","A","B","C","D","answer","skill","expl"].forEach((k,j)=>{if(r[j]!==undefined&&String(r[j]).trim()!=="")o[k]=String(r[j]).trim();});
+  const ch=[];let gap=false,bad=false;
+  LET.forEach(L=>{if(o[L]!==undefined){if(gap)bad=true;ch.push(o[L]);}else gap=true;delete o[L];});
+  if(ch.length)o.choices=ch;
+  if(bad)o._err="answer choices must be filled in order (A, B, C…) with no blanks between them";
+  return o;
+ }).filter(o=>Object.keys(o).length);
+}
+function parseDocumentQuestions(text){
+ const clean=String(text||"").replace(/\r/g,"\n").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+ if(!clean)throw new Error("The document appears to be empty or contains no readable text.");
+ const lines=clean.split("\n").map(x=>x.trim()).filter(Boolean),out=[];
+ let cur=null,active="";
+ const finish=()=>{if(cur){cur.question=cur.question.trim();cur.passage=cur.passage.trim();cur.expl=cur.expl.trim();out.push(cur);cur=null;}};
+ const numbered=/^(?:question\s*)?\d{1,3}\s*[\).:\-]\s+\S/i;
+ const opt=/^([A-E])\s*[\).:\-]\s*(.+)$/i;
+ const answer=/^(?:correct\s+)?answer\s*[:\-]\s*(.+)$/i;
+ const skill=/^(?:skill|standard|topic|strand|benchmark)\s*[:\-]\s*(.+)$/i;
+ const expl=/^(?:explanation|rationale|why|solution)\s*[:\-]\s*(.*)$/i;
+ const begin=line=>{finish();cur={question:line.replace(/^(?:question\s*)?\d{1,3}\s*[\).:\-]\s*/i,"").trim(),choices:[],answer:"",skill:"",expl:"",passage:""};active="question";};
+ for(const line of lines){
+  let m;
+  if(numbered.test(line)){begin(line);continue;}
+  if(!cur){
+   if(/^(?:question|prompt)\s*[:\-]/i.test(line)){begin(line.replace(/^(?:question|prompt)\s*[:\-]\s*/i,""));continue;}
+   continue;
+  }
+  if((m=line.match(opt))){cur.choices.push(m[2].trim());active="choices";continue;}
+  if((m=line.match(answer))){cur.answer=m[1].trim().replace(/^[([{\s]+|[\])}\s.,]+$/g,"");active="";continue;}
+  if((m=line.match(skill))){cur.skill=m[1].trim();active="";continue;}
+  if((m=line.match(expl))){cur.expl=m[1].trim();active="expl";continue;}
+  if(/^(?:passage|stimulus|reading)\s*[:\-]/i.test(line)){cur.passage+=line.replace(/^(?:passage|stimulus|reading)\s*[:\-]\s*/i,"")+"\n";active="passage";continue;}
+  if(active==="choices"&&cur.choices.length)cur.choices[cur.choices.length-1]+=" "+line;
+  else if(active==="expl")cur.expl+=(cur.expl?" ":"")+line;
+  else if(active==="passage")cur.passage+=line+"\n";
+  else cur.question+=(cur.question?" ":"")+line;
+ }
+ finish();
+ if(!out.length){
+  clean.split(/\n\s*\n/).filter(Boolean).forEach(block=>{
+   const q={question:"",choices:[],answer:"",skill:"",expl:"",passage:""};
+   block.split("\n").forEach(line=>{const x=line.trim();let m;
+    if((m=x.match(opt)))q.choices.push(m[2].trim());
+    else if((m=x.match(answer)))q.answer=m[1].trim();
+    else if((m=x.match(skill)))q.skill=m[1].trim();
+    else if((m=x.match(expl)))q.expl=m[1].trim();
+    else q.question+=(q.question?" ":"")+x;
+   });
+   if(q.question)out.push(q);
+  });
+ }
+ return out;
+}
+function normalizeQ(r,d){
+  d=d||{};const s=v=>v===undefined||v===null?"":String(v).trim();
+  if(r._err)return{err:r._err};
+  const question=s(r.question||r.stem);if(!question)return{err:"missing question text"};
+  const out={skill:s(r.skill)||"General",passage:s(r.passage),question,expl:s(r.expl||r.explanation||r.rationale),source:s(r.source)||s(d.source),diff:[1,2,3].includes(Number(r.diff))?Number(r.diff):2};
+  const img=s(r.image);
+  if(img){if(!/^(https?:\/\/|data:image\/)/i.test(img))return{err:"image must start with http://, https:// or data:image/"};out.image=img;out.imageAlt=s(r.imageAlt)||"Question figure";}
+  let ch=Array.isArray(r.choices)?r.choices:Array.isArray(r.options)?r.options:null,ans=r.answer!==undefined?r.answer:r.correctAnswer,idx=-1;
+  const wantGrid=String(r.type||"").toLowerCase()==="grid";
+  if(!ch&&!wantGrid&&Array.isArray(r.wrong)&&r.correct!==undefined){ch=[r.correct,...r.wrong];idx=0;out.shuffle=true;}
+  if(ch&&!wantGrid){
+    ch=ch.map(s);
+    if(ch.length<2||ch.length>5)return{err:"needs 2 to 5 answer choices"};
+    if(ch.some(x=>x===""))return{err:"an answer choice is blank"};
+    if(new Set(ch.map(x=>x.toLowerCase())).size!==ch.length)return{err:"two answer choices are identical"};
+    if(idx<0){const a=s(ans),m=a.match(/^\(?([A-Ea-e])\)?\.?$/);
+      if(m)idx=m[1].toUpperCase().charCodeAt(0)-65;
+      else if(r.answerIndex!==undefined&&Number.isInteger(Number(r.answerIndex)))idx=Number(r.answerIndex);
+      else idx=ch.findIndex(x=>x.toLowerCase()===a.toLowerCase());}
+    if(!(idx>=0&&idx<ch.length))return{err:"answer must be a letter A–"+LET[ch.length-1]+" or match one of the choices"};
+    out.choices=ch;out.ans=idx;out.correct=ch[idx];if(r.shuffle===true)out.shuffle=true;return{q:out};}
+  const list=(Array.isArray(ans)?ans:s(ans).split("|")).map(s).filter(Boolean);
+  if(!list.length)return{err:"missing answer"};
+  if(list.some(x=>isNaN(parseNum(x))))return{err:"a question without answer choices needs a numeric answer such as 12, 3/4 or 0.5"};
+  out.grid=true;out.accept=list;return{q:out};}
+function toItem(q,ex){
+  const it={skill:q.skill,diff:q.diff||2,passage:q.passage,question:q.question,expl:q.expl,source:(ex?(ex.type||"Exam")+": "+ex.name:"")+(q.source?(ex?" · ":"")+q.source:"")};
+  it.visual=q.image?`<div class="gb"><img src="${esc(q.image)}" alt="${esc(q.imageAlt||"Question figure")}"></div>`:"";
+  if(q.grid){it.grid=true;it.accept=q.accept;}else{it.choices=q.choices;it.ans=q.ans;it.correct=q.correct;it.shuffle=q.shuffle;}
+  return it;}
+function parseLevels(v){
+  if(Array.isArray(v))return v.map(x=>({min:Number(x.min),label:String(x.label)})).filter(x=>!isNaN(x.min)&&x.label).sort((a,b)=>a.min-b.min);
+  return String(v||"").split(/[,;\n]/).map(p=>{const m=p.trim().match(/^(\d+(?:\.\d+)?)\s*%?\s*[:=-]\s*(.+)$/);return m?{min:Number(m[1]),label:m[2].trim()}:null;}).filter(Boolean).sort((a,b)=>a.min-b.min);}
+function levelFor(levels,pc){let r=null;(levels||[]).forEach(l=>{if(pc>=l.min)r=l;});return r;}
+const slug=name=>String(name).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"exam";
+const needPct=(c,t,tg)=>{for(let k=c;k<=t;k++)if(Math.round(k*100/t)>=tg)return k-c;return null;};
+
+// Drag and drop handlers
+function onDragOver(e){e.preventDefault();e.stopPropagation();$("drop-zone").classList.add("dragover");}
+function onDragLeave(e){e.preventDefault();e.stopPropagation();$("drop-zone").classList.remove("dragover");}
+function onDropFile(e){e.preventDefault();e.stopPropagation();$("drop-zone").classList.remove("dragover");const f=e.dataTransfer.files[0];if(f)processFile(f);}
+function onFileSelected(input){if(input.files[0])processFile(input.files[0]);}
+async function extractImportedFile(file){
+ const ext=(file.name.split(".").pop()||"").toLowerCase();
+ if(ext==="pdf"){
+  if(!window.pdfjsLib)throw new Error("PDF reader could not load. Check your internet connection and try again.");
+  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let pages=[];
+  for(let n=1;n<=pdf.numPages;n++){
+   const page=await pdf.getPage(n),content=await page.getTextContent();let lines=[],line=[],lastY=null;
+   content.items.forEach(item=>{const y=item.transform?Math.round(item.transform[5]):null;
+    if(lastY!==null&&y!==null&&Math.abs(y-lastY)>3){lines.push(line.join(" "));line=[];}
+    if(item.str)line.push(item.str);if(y!==null)lastY=y;
+   });if(line.length)lines.push(line.join(" "));pages.push(lines.join("\n"));
+  }
+  return pages.join("\n\n");
+ }
+ if(ext==="docx"){
+  if(!window.mammoth)throw new Error("Word reader could not load. Check your internet connection and try again.");
+  return (await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()})).value;
+ }
+ if(["txt","md","csv","tsv","json"].includes(ext))return await file.text();
+ throw new Error("Unsupported file type. Use PDF, DOCX, TXT, MD, CSV, TSV, or JSON.");
+}
+async function processFile(file){
+ if(!file)return;
+ if(!$("ex-name").value)$("ex-name").value=file.name.replace(/\.[^.]+$/,"");
+ $("ex-msg").textContent="Reading "+file.name+"…";
+ try{const text=await extractImportedFile(file);importText(text,file.name);}
+ catch(e){$("ex-msg").innerHTML=`<span class="errmsg">Could not read file: ${esc(e.message)}</span>`;}
+}
+
+// ===================== SCORING =====================
+function interp(a,p){p=Math.max(0,Math.min(1,p));for(let i=1;i<a.length;i++)if(p<=a[i][0]){const[x0,y0]=a[i-1],[x1,y1]=a[i];return y0+(y1-y0)*((p-x0)/((x1-x0)||1));}return a[a.length-1][1];}
+const TAB={
+ SATRW:[[0,200],[.15,290],[.30,370],[.45,450],[.60,540],[.72,620],[.82,690],[.91,750],[1,800]],
+ SATM :[[0,200],[.12,280],[.28,360],[.45,450],[.60,540],[.73,630],[.84,700],[.93,760],[1,800]],
+ ACTE :[[0,1],[.10,5],[.20,9],[.33,13],[.47,17],[.60,21],[.73,26],[.87,31],[.94,34],[.98,36],[1,36]],
+ ACTM :[[0,1],[.10,6],[.25,12],[.38,16],[.55,20],[.67,24],[.78,27],[.87,30],[.95,34],[1,36]],
+ ACTR :[[0,1],[.15,7],[.30,13],[.45,18],[.55,21],[.70,25],[.80,28],[.90,32],[.95,34],[1,36]],
+ ACTS :[[0,1],[.15,6],[.25,11],[.35,14],[.45,18],[.55,21],[.65,24],[.75,27],[.85,30],[.92,33],[.97,35],[1,36]]};
+const AP_CUT=[[.74,5],[.60,4],[.47,3],[.32,2],[0,1]];
+const grade=p=>p>=93?"A":p>=90?"A-":p>=87?"B+":p>=83?"B":p>=80?"B-":p>=77?"C+":p>=73?"C":p>=70?"C-":p>=60?"D":"F";
+function score(sub,sec,c,t,route){
+  const p=t?c/t:0;
+  if(sub.kind==="SAT"){const eff=route==="easy"?p*.72:route==="hard"?(p===0?0:Math.min(1,.06+.94*p)):p;const s=Math.round(interp(TAB[sec.bank],eff)/10)*10;return{v:s,label:s+" (of 800)"};}
+  if(sub.kind==="ACT"){const s=Math.max(1,Math.min(36,Math.round(interp(TAB[sec.bank],p))));return{v:s,label:s+" (of 36)"};}
+  if(sub.ap){const s=AP_CUT.find(x=>p>=x[0])[1];return{v:s,label:s+" (of 5, multiple-choice estimate)"};}
+  const pc=Math.round(p*100);return{v:pc,label:pc+"% ("+grade(pc)+")"};}
+const need=(sub,sec,c,t,r,tg)=>{for(let k=c;k<=t;k++)if(score(sub,sec,k,t,r).v>=tg)return k-c;return null;};
+const tRange=s=>s.kind==="SAT"?[200,800]:s.kind==="ACT"?[1,36]:s.ap?[1,5]:[0,100];
+const tDef=s=>s.kind==="SAT"?700:s.kind==="ACT"?30:s.ap?4:85;
+
+// ===================== BANK PLUMBING =====================
+const F=(skill,d,passage,question,correct,wrong,expl)=>({d,skill,g:false,make:()=>({skill,diff:d,passage,question,correct,wrong,expl})});
+const Q=(skill,d,question,correct,wrong,expl)=>F(skill,d,"",question,correct,wrong,expl);
+const G=(skill,d,fn)=>({d,skill,g:true,make:()=>{const it=fn();it.skill=it.skill||skill;it.diff=it.diff||d;return it;}});
+const GRP=(skill,d,items)=>({d,skill,g:false,make:()=>items.map(i=>Object.assign({skill,diff:d},i))});
+const BK={};
+const bankIds=sec=>Array.isArray(sec.bank)?sec.bank:[sec.bank];
+const examsFor=(sub,sec)=>EXAMS.filter(e=>e.subId===sub.id&&(!e.section||e.section===sec.name));
+const examSel=(sub,sec,id)=>{const l=examsFor(sub,sec);return id&&id!=="__all"?l.filter(x=>x.id===id):l;};
+const examEntries=list=>{const out=[];list.forEach(ex=>ex.qs.forEach(q=>out.push({d:q.diff||2,skill:q.skill,g:false,make:()=>toItem(q,ex)})));return out;};
+function entriesOf(sub,sec,srcMode,examId){
+  let e=[];
+  if(srcMode!=="exam")bankIds(sec).forEach(id=>{e=e.concat(BK[id]||[]);});
+  if(srcMode==="mixed")e=e.concat(examEntries(examsFor(sub,sec)));
+  if(srcMode==="exam")e=examEntries(examSel(sub,sec,examId));
+  return e;}
+const genCap=sub=>(sub.kind==="SAT"||sub.kind==="ACT")?10:3;
+const WEIGHTS={mixed:[.35,.40,.25],hard:[.10,.40,.50],easy:[.55,.40,.05]};
+function build(sub,sec,count,o){
+  o=o||{};let ents=entriesOf(sub,sec,o.src||"practice");if(o.skill)ents=ents.filter(e=>e.skill===o.skill);if(!ents.length)return[];
+  const gc=genCap(sub),w=WEIGHTS[o.difficulty||"mixed"],use=new Map(),seen=new Set(o.exclude||[]),out=[];
+  const avail=e=>(use.get(e)||0)<(e.g?gc:1);let guard=0;
+  while(out.length<count&&guard++<count*60){
+    const r=Math.random(),d=r<w[0]?1:r<w[0]+w[1]?2:3;
+    let pool=ents.filter(e=>e.d===d&&avail(e));if(!pool.length)pool=ents.filter(avail);if(!pool.length)break;
+    const e=pick1(pool);let made=null,ok=false;
+    for(let t=0;t<8;t++){made=e.make();const arr=Array.isArray(made)?made:[made],keys=arr.map(qKey);
+      if(!keys.some(k=>seen.has(k))){keys.forEach(k=>seen.add(k));ok=true;break;}if(!e.g)break;}
+    use.set(e,(use.get(e)||0)+1);if(!ok)continue;
+    (Array.isArray(made)?made:[made]).forEach(it=>{if(out.length<count)out.push(mk(it));});}
+  return out;}
+function buildExam(sub,sec,count,o){
+  let ents=examEntries(examSel(sub,sec,o.examId));if(o.skill)ents=ents.filter(e=>e.skill===o.skill);
+  const seen=new Set();let items=[];ents.forEach(e=>{const it=e.make(),k=qKey(it);if(!seen.has(k)){seen.add(k);items.push(it);}});
+  if(o.order==="shuffle"||o.mode!=="full")items=shuffle(items);
+  return items.slice(0,count).map(mk);}
+
+// ===================== SAFE CALCULATOR =====================
+function calcEval(src,deg){
+  src=src.replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-").replace(/√/g,"sqrt");
+  const toks=[];const re=/\s*(\d+\.?\d*|\.\d+|[a-zA-Zπ]+|[-+*/^()!,])/y;let m,last=0;re.lastIndex=0;
+  while((m=re.exec(src))!==null){toks.push(m[1]);last=re.lastIndex;}
+  if(src.slice(last).trim()!=="")throw new Error("Unexpected character");
+  let i=0;const peek=()=>toks[i],next=()=>toks[i++],rad=x=>deg?x*Math.PI/180:x,unrad=x=>deg?x*180/Math.PI:x;
+  const fns={sqrt:Math.sqrt,sin:x=>Math.sin(rad(x)),cos:x=>Math.cos(rad(x)),tan:x=>Math.tan(rad(x)),asin:x=>unrad(Math.asin(x)),acos:x=>unrad(Math.acos(x)),atan:x=>unrad(Math.atan(x)),log:Math.log10,ln:Math.log,abs:Math.abs,exp:Math.exp};
+  const fact=n=>{if(n<0||n>170||!Number.isInteger(n))throw new Error("Bad factorial");let r=1;for(let k=2;k<=n;k++)r*=k;return r;};
+  function expr(){let v=term();while(peek()==="+"||peek()==="-"){const o=next(),r=term();v=o==="+"?v+r:v-r;}return v;}
+  function term(){let v=unary();while(peek()==="*"||peek()==="/"||(peek()&&/^[a-zA-Zπ(]/.test(peek()))){let o="*";if(peek()==="*"||peek()==="/")o=next();const r=unary();v=o==="*"?v*r:v/r;}return v;}
+  function unary(){if(peek()==="-"){next();return -unary();}if(peek()==="+"){next();return unary();}return power();}
+  function power(){const b=post();if(peek()==="^"){next();return Math.pow(b,unary());}return b;}
+  function post(){let v=atom();while(peek()==="!"){next();v=fact(v);}return v;}
+  function atom(){const t=next();if(t===undefined)throw new Error("Unexpected end");if(/^(\d|\.)/.test(t))return parseFloat(t);
+    if(t==="("){const v=expr();if(next()!==")")throw new Error("Missing )");return v;}
+    if(t==="pi"||t==="π")return Math.PI;if(t==="e")return Math.E;
+    if(Object.prototype.hasOwnProperty.call(fns,t)){if(next()!=="(")throw new Error("Use "+t+"(...)");const v=expr();if(next()!==")")throw new Error("Missing )");return fns[t](v);}
+    throw new Error("Unknown: "+t);}
+  const v=expr();if(i<toks.length)throw new Error("Unexpected "+toks[i]);if(!isFinite(v))throw new Error("Undefined");return Math.round(v*1e10)/1e10;}
+
+// ===================== GENERATORS =====================
+const MG={};
+MG.linCost=()=>{const r=randInt(25,55),f=randInt(40,95),h=randInt(3,8),a=r*h+f;return{passage:`A consultant charges a setup fee of $${f} plus $${r} per hour. The total cost for h hours is C(h) = ${r}h + ${f}.`,question:`What is the total cost of a ${h}-hour job?`,correct:"$"+a,wrong:["$"+r*h,"$"+(a+r),"$"+f*h],expl:`C(${h}) = ${r}(${h}) + ${f} = ${a}. Leaving out the setup fee gives $${r*h}.`};};
+MG.linEq=()=>{const x=randInt(-8,12),m=pick1([2,3,4,5,7]),b=randInt(-12,15),r=m*x+b;return{passage:`${m}x ${sg(b)} = ${r}`,question:"What is the value of x?",correct:String(x),wrong:W(x+2,x-3,-x),expl:`Subtract ${b} from both sides: ${m}x = ${r-b}. Divide by ${m}: x = ${x}.`};};
+MG.linEqGrid=()=>{const x=randInt(-6,14),m=pick1([2,3,4,5,6]),b=randInt(-10,12),r=m*x+b;return{grid:true,accept:[x],passage:`${m}x ${sg(b)} = ${r}`,question:"What is the value of x? (Type your answer.)",expl:`${m}x = ${r-b}, so x = ${x}.`};};
+MG.system2=()=>{const x=randInt(3,9),y=randInt(1,Math.min(5,x-1)),s=x+y,d=x-y;return{passage:`System:\n\n    x + y = ${s}\n    x − y = ${d}`,question:"Which ordered pair (x, y) solves the system?",correct:`(${x}, ${y})`,wrong:[`(${y}, ${x})`,`(${s}, ${d})`,`(${x+1}, ${y-1})`],filler:j=>`(${x+j}, ${y+j})`,expl:`Add the equations: 2x = ${s+d}, so x = ${x}; then y = ${s} − ${x} = ${y}.`};};
+MG.ineq=()=>{const a=pick1([2,3,4,5]),b=randInt(-9,9),c=randInt(14,40),ans=Math.floor((c-b)/a)+1;return{grid:true,accept:[ans],passage:`${a}x ${sg(b)} > ${c}`,question:"What is the least integer x that satisfies the inequality?",expl:`${a}x > ${c-b}, so x > ${fmtN((c-b)/a)}; the least integer above that is ${ans}.`};};
+MG.slope=()=>{const x1=randInt(-4,4),y1=randInt(-5,5),dx=randInt(1,5),m=pick1([-4,-3,-2,2,3,4]);return{passage:`A line passes through (${x1}, ${y1}) and (${x1+dx}, ${y1+m*dx}).`,question:"What is the slope of the line?",correct:String(m),wrong:[String(-m),String(m+1),frac(1,m)],expl:`Slope = rise/run = ${m*dx}/${dx} = ${m}.`};};
+MG.lineEval=()=>{const m=pick1([-4,-3,-2,2,3,4]),b=randInt(-8,10),x=randInt(-4,5),y=m*x+b;return{passage:`A line is defined by y = ${m}x ${sg(b)}.`,question:`What is y when x = ${x}?`,correct:String(y),wrong:W(m+b,y+m,-y),expl:`y = ${m}(${x}) ${sg(b)} = ${y}.`};};
+MG.quad=()=>{const[r1,r2]=shuffle([1,2,3,4,5,6,7,8]).slice(0,2).sort((a,b)=>a-b),b=r1+r2,c=r1*r2;return{passage:`x² − ${b}x + ${c} = 0`,question:"What are the solutions to the equation?",correct:`x = ${r1} and x = ${r2}`,wrong:[`x = −${r1} and x = −${r2}`,`x = ${b} and x = ${c}`,`x = ${r1} and x = −${r2}`],filler:j=>`x = ${r1+j} and x = ${r2+j}`,expl:`Find two numbers with sum ${b} and product ${c}: ${r1} and ${r2}.`};};
+MG.func=()=>{const m=randInt(2,4),k=randInt(3,11),v=randInt(2,5),a=m*v*v-k;return{passage:`f(x) = ${m}x² − ${k}`,question:`What is f(${v})?`,correct:String(a),wrong:W(m*v-k,(m*v)**2-k,a+k),expl:`f(${v}) = ${m}(${v})² − ${k} = ${m*v*v} − ${k} = ${a}. Square first, then multiply.`};};
+MG.vertex=()=>{const b=pick1([4,6,8,10,12]),c=randInt(1,15);return{passage:`f(x) = x² − ${b}x + ${c}`,question:"What is the x-coordinate of the vertex?",correct:String(b/2),wrong:W(b,-b/2,c),expl:`x = −b/(2a) = ${b}/2 = ${b/2}.`};};
+MG.expGrowth=()=>{const P=pick1([100,200,500]),p=randInt(2,5),n=randInt(2,4),t=n*p,a=P*2**n;return{passage:`A culture starts with ${P} cells and doubles every ${p} hours.`,question:`How many cells are there after ${t} hours?`,correct:String(a),wrong:W(P*2*n,P*t,a*2),expl:`${t}/${p} = ${n} doublings, so ${P}·2^${n} = ${a}.`};};
+MG.percent=()=>{const o=pick1([80,120,160,200,240]),p=pick1([15,20,25,30]),f=o*(100-p)/100;return{passage:`A license normally costs $${o}. It is on sale for ${p}% off.`,question:"What is the sale price?",correct:"$"+f,wrong:["$"+(o-p),"$"+o*p/100,"$"+(f+10)],expl:`${o} × ${(100-p)/100} = ${f}.`};};
+MG.ratio=()=>{let a=randInt(2,7),b=randInt(2,7);while(a===b)b=randInt(2,7);const t=randInt(3,9),T=(a+b)*t;return{passage:`A jar has red and blue marbles in the ratio ${a} : ${b}. There are ${T} marbles.`,question:"How many are blue?",correct:String(b*t),wrong:W(a*t,T-b,b+t),expl:`${a+b} parts → each part is ${t}. Blue = ${b} × ${t} = ${b*t}.`};};
+MG.meanGrid=()=>{let s,m,f;do{s=[randInt(60,95),randInt(60,95),randInt(60,95),randInt(60,95)];m=randInt(72,90);f=5*m-s.reduce((a,b)=>a+b,0);}while(f<50||f>100);return{grid:true,accept:[f],passage:`Four test scores: ${s.join(", ")}.`,question:`What fifth score gives a mean of exactly ${m}?`,expl:`Total needed = 5 × ${m} = ${5*m}; the first four sum to ${5*m-f}; so the fifth is ${f}.`};};
+MG.median=()=>{const b=randInt(70,85),s=[b,b+2,b+4,b+6,b+18];return{passage:`Data: ${shuffle(s).join(", ")}`,question:"What is the median?",correct:String(b+4),wrong:W(b+6,18,b+2),expl:`Ordered: ${s.join(", ")}. The middle value is ${b+4}. (The mean is ${b+6}.)`};};
+MG.prob=()=>{const r=randInt(2,9),b=randInt(2,9),g=randInt(2,9),T=r+b+g;return{passage:`A bag has ${r} red, ${b} blue and ${g} green marbles. One is picked at random.`,question:"What is the probability it is blue?",correct:frac(b,T),wrong:[frac(r,T),frac(b,r+g),frac(T-b,T)],filler:j=>`${b+j}/${T}`,expl:`P(blue) = ${b}/${T}${frac(b,T)!==b+"/"+T?" = "+frac(b,T):""}. "${frac(b,r+g)}" would be odds, not probability.`};};
+MG.rate=()=>{const r=randInt(3,9),m1=randInt(4,9),m2=randInt(10,25);return{grid:true,accept:[r*m2],passage:`A machine fills ${r*m1} bottles in ${m1} minutes.`,question:`At this rate, how many bottles in ${m2} minutes?`,expl:`${r} bottles per minute × ${m2} = ${r*m2}.`};};
+MG.scatter=()=>{const m=pick1([2,3,4]),b=randInt(1,10),pts=[];for(let x=1;x<=8;x++)pts.push([x,m*x+b+randInt(-2,2)]);const ym=Math.ceil((m*8+b+3)/4)*4,X=randInt(10,14),y=m*X+b;
+  return{passage:`The scatterplot has a line of best fit y = ${m}x ${sg(b)}.`,visual:plot({pts,ref:[[0,b],[8,m*8+b]],x0:0,x1:8,y0:0,y1:ym,xl:"x",yl:"y",title:"Scatterplot"}),question:`What y does the line predict when x = ${X}?`,correct:String(y),wrong:W(y+m,m*X,y-b-m),expl:`y = ${m}(${X}) ${sg(b)} = ${y}.`};};
+MG.pyth=()=>{const[a,b]=pick1([[3,4],[6,8],[5,12],[8,15],[9,12]]),h=Math.round(Math.sqrt(a*a+b*b));return{passage:`In right triangle ABC, angle B is 90°, AB = ${a} cm and BC = ${b} cm.`,
+  visual:`<div class="gb"><svg viewBox="0 0 190 130" width="190" height="130" role="img" aria-label="Right triangle"><polygon points="30,100 160,100 30,25" fill="none" stroke="var(--accent)" stroke-width="2.5"/><path d="M30 90 H40 V100" class="ax"/><text class="tx" x="88" y="118">${b} cm</text><text class="tx" x="0" y="65">${a} cm</text><text class="tx" x="14" y="22">A</text><text class="tx" x="14" y="113">B</text><text class="tx" x="165" y="108">C</text></svg></div>`,
+  question:"What is the length of hypotenuse AC?",correct:h+" cm",wrong:[(a+b)+" cm",(h+2)+" cm",Math.abs(b-a)+" cm"],expl:`AC² = ${a}² + ${b}² = ${a*a+b*b}, so AC = ${h}.`};};
+MG.sin=()=>{const[o,a,h]=pick1([[3,4,5],[5,12,13],[8,15,17],[7,24,25]]);return{passage:`In a right triangle, the side opposite angle θ is ${o} and the hypotenuse is ${h}.`,question:"What is sin(θ)?",correct:o+"/"+h,wrong:[a+"/"+h,o+"/"+a,h+"/"+o],expl:`sin = opposite/hypotenuse = ${o}/${h}. (The adjacent side is ${a}.)`};};
+MG.tan=()=>{const[o,a,h]=pick1([[3,4,5],[5,12,13],[8,15,17],[7,24,25]]),s=Math.random()<.5;return{passage:`For acute angle θ in a right triangle, ${s?"sin":"cos"}(θ) = ${s?o:a}/${h}.`,question:"What is tan(θ)?",correct:o+"/"+a,wrong:[a+"/"+o,o+"/"+h,a+"/"+h],expl:`With hypotenuse ${h}, the legs are ${o} and ${a}; tan = opposite/adjacent = ${o}/${a}.`};};
+MG.circle=()=>{const r=randInt(4,9);return{passage:`A circular plate has a diameter of ${2*r} cm.`,question:"What is its area in square centimeters?",correct:r*r+"π",wrong:[2*r+"π",4*r*r+"π",String(r*r)],expl:`The radius is ${r}; area = πr² = ${r*r}π. Using the diameter as the radius gives ${4*r*r}π.`};};
+MG.cyl=()=>{const r=randInt(2,5),h=randInt(4,9);return{grid:true,accept:[r*r*h],passage:`A cylinder has radius ${r} in and height ${h} in. Its volume is kπ cubic inches.`,question:"What is k?",expl:`V = πr²h = π(${r})²(${h}) = ${r*r*h}π.`};};
+MG.dist=()=>{const[dx,dy]=pick1([[6,8],[8,6],[5,12],[12,5],[9,12]]),x1=randInt(-4,4),y1=randInt(-4,4),d=Math.round(Math.sqrt(dx*dx+dy*dy));return{passage:`P = (${x1}, ${y1}) and Q = (${x1+dx}, ${y1+dy}).`,question:"What is the distance PQ?",correct:String(d),wrong:W(dx+dy,d+2,Math.abs(dx-dy)),expl:`√(${dx}² + ${dy}²) = √${dx*dx+dy*dy} = ${d}.`};};
+MG.log=()=>{const b=pick1([2,3,4,5]),e=randInt(2,4),v=b**e;return{passage:`Evaluate log base ${b} of ${v}.`,question:`What is log_${b}(${v})?`,correct:String(e),wrong:W(v/b,b,e+1),expl:`${b}^${e} = ${v}, so the logarithm is ${e}.`};};
+MG.arith=()=>{const a=randInt(2,9),d=randInt(2,7),n=randInt(8,15);return{grid:true,accept:[a+(n-1)*d],passage:`An arithmetic sequence has first term ${a} and common difference ${d}.`,question:`What is the ${n}th term?`,expl:`a₁ + (n − 1)d = ${a} + ${n-1}(${d}) = ${a+(n-1)*d}.`};};
+MG.det=()=>{const a=randInt(2,6),b=randInt(1,5),c=randInt(1,4),d=randInt(2,7),D=a*d-b*c;return{passage:`M = [[${a}, ${b}], [${c}, ${d}]]`,visual:tbl(["Matrix M",""],[[a,b],[c,d]]),question:"What is det(M) = ad − bc?",correct:String(D),wrong:W(a*d+b*c,-D,D+5),expl:`(${a})(${d}) − (${b})(${c}) = ${D}.`};};
+MG.deriv=()=>{const a=randInt(1,3),b=randInt(-3,4),c=randInt(-5,5),k=randInt(1,3),d=3*a*k*k+2*b*k+c;return{passage:`f(x) = ${a}x³ ${sg(b)}x² ${sg(c)}x`,question:`What is f′(${k})?`,correct:String(d),wrong:W(a*k**3+b*k*k+c*k,3*a*k*k+b*k+c,3*a*k*k+2*b*k),expl:`f′(x) = ${3*a}x² ${sg(2*b)}x ${sg(c)}; at x = ${k} this is ${d}.`};};
+MG.limit=()=>{const a=randInt(2,8);return{passage:`Consider the limit as x → ${a} of (x² − ${a*a})/(x − ${a}).`,question:"What is the limit?",correct:String(2*a),wrong:[String(a),"0","The limit does not exist"],expl:`Factor: (x − ${a})(x + ${a})/(x − ${a}) = x + ${a} → ${2*a}. A 0/0 form is not automatically "does not exist".`};};
+MG.integral=()=>{const a=randInt(1,4),b=randInt(1,6),k=randInt(2,4);return{grid:true,accept:[a*k*k+b*k],passage:`Evaluate the integral of (${2*a}x + ${b}) dx from x = 0 to x = ${k}.`,question:"What is its value?",expl:`Antiderivative ${a}x² + ${b}x; at ${k} that is ${a*k*k+b*k}; at 0 it is 0.`};};
+MG.crit=()=>{const b=pick1([4,6,8,10]),c=randInt(1,12);return{passage:`f(x) = x² − ${b}x + ${c}`,question:"At what x does f have its minimum?",correct:String(b/2),wrong:W(b,c,-b/2),expl:`f′(x) = 2x − ${b} = 0 → x = ${b/2}; f″ = 2 > 0, so a minimum.`};};
+MG.chain=()=>{const a=randInt(1,3);return{grid:true,accept:[6*(1+a)**2],passage:`h(x) = (x² + ${a})³`,question:"What is h′(1)?",expl:`h′(x) = 3(x² + ${a})²·2x; at 1: 3(${1+a})²·2 = ${6*(1+a)**2}.`};};
+MG.z=()=>{const mu=randInt(60,100),sd=pick1([4,6,8,10]),k=pick1([-2,-1,1,1.5,2]),x=mu+k*sd;return{passage:`Scores are roughly normal with mean ${mu} and standard deviation ${sd}.`,question:`What is the z-score of a score of ${x}?`,correct:fmtN(k),wrong:[fmtN(-k),fmtN(2*k),String(x-mu)],filler:j=>fmtN(k+.5*j+.25),expl:`z = (x − μ)/σ = (${x} − ${mu})/${sd} = ${fmtN(k)}.`};};
+MG.binom=()=>{const n=pick1([20,50,100]),p=pick1([.1,.2,.25,.4,.5]);return{passage:`X is binomial with n = ${n} and p = ${p}.`,question:"What is the mean of X?",correct:fmtN(n*p),wrong:[fmtN(n*p*(1-p)),fmtN(Math.sqrt(n*p*(1-p))),fmtN(n+p)],expl:`μ = np = ${n}(${p}) = ${fmtN(n*p)}.`};};
+MG.moe=()=>{const sd=pick1([10,20,30]),n=pick1([25,100,400]),m=2*sd/Math.sqrt(n);return{passage:`A sample of n = ${n} has standard deviation ${sd}. Use z* ≈ 2 for 95% confidence.`,question:"What is the approximate margin of error?",correct:fmtN(m),wrong:[fmtN(2*sd/n),fmtN(m*2),fmtN(sd/Math.sqrt(n)*3)],expl:`ME ≈ 2(${sd})/√${n} = ${fmtN(m)}.`};};
+const SCI=[{c:"Plants were grown under different daily amounts of light.",x:"Light (hours/day)",y:"Mean height (cm)",xs:[4,8,12,16]},{c:"An enzyme was tested at several temperatures below its optimum.",x:"Temperature (°C)",y:"Reaction rate (units/min)",xs:[10,20,30,40]},{c:"Bacteria were grown with different glucose concentrations.",x:"Glucose (g/L)",y:"Colonies (hundreds)",xs:[1,2,3,4]}];
+const nm=s=>s.split(" (")[0].toLowerCase();
+MG.sciTrend=()=>{const c=pick1(SCI),up=Math.random()<.5,s=randInt(3,6),b=randInt(4,10),ys=c.xs.map((_,i)=>up?b+s*i:b+s*3-s*i);return{passage:"[Data Representation] "+c.c,visual:tbl([c.x,c.y],c.xs.map((x,i)=>[x,ys[i]])),question:"Which statement best describes the relationship in the table?",correct:`As ${nm(c.x)} increased, ${nm(c.y)} ${up?"increased":"decreased"}.`,wrong:[`As ${nm(c.x)} increased, ${nm(c.y)} ${up?"decreased":"increased"}.`,`${nm(c.y)} stayed the same in every trial.`,`${nm(c.y)} changed with no pattern.`],expl:`${nm(c.y)} ${up?"rises":"falls"} steadily from ${ys[0]} to ${ys[3]}.`};};
+MG.sciInterp=()=>{const c=pick1(SCI),s=randInt(3,6)*2,b=randInt(4,10),ys=c.xs.map((x,i)=>b+s*i),xm=(c.xs[1]+c.xs[2])/2,ym=(ys[1]+ys[2])/2;return{passage:"[Data Representation] "+c.c+" The relationship is linear.",visual:tbl([c.x,c.y],c.xs.map((x,i)=>[x,ys[i]])),question:`At ${nm(c.x)} = ${fmtN(xm)}, ${nm(c.y)} would most likely be:`,correct:fmtN(ym),wrong:[fmtN(ys[1]),fmtN(ys[2]),fmtN(ys[3])],expl:`${fmtN(xm)} is halfway between ${c.xs[1]} and ${c.xs[2]}, so the value is halfway between ${ys[1]} and ${ys[2]}: ${fmtN(ym)}.`};};
+MG.sciGraph=()=>{const c=pick1(SCI),s=randInt(3,6),b=randInt(4,10),pts=c.xs.map((x,i)=>[x,b+s*i]),i=randInt(1,3);return{passage:"[Data Representation] "+c.c,visual:plot({pts,line:true,x0:c.xs[0],x1:c.xs[3],y0:0,y1:Math.ceil((b+3*s)/4)*4,xl:c.x,yl:c.y,title:"Experimental results"}),question:`According to the graph, what was ${nm(c.y)} when ${nm(c.x)} was ${c.xs[i]}?`,correct:String(pts[i][1]),wrong:W(pts[i][1]+s,pts[i][1]-s,c.xs[i]),expl:`Find ${c.xs[i]} on the horizontal axis and read up to the line: ${pts[i][1]}.`};};
+MG.density=()=>{const d=pick1([2,2.5,4,5,8]),V=pick1([4,5,10,20]),m=d*V;return{passage:`A metal sample has mass ${fmtN(m)} g and volume ${V} cm³.`,question:"What is its density?",correct:fmtN(d)+" g/cm³",wrong:[fmtN(m*V)+" g/cm³",fmtN(V/m)+" g/cm³",fmtN(m-V)+" g/cm³"],expl:`density = mass/volume = ${fmtN(m)}/${V} = ${fmtN(d)} g/cm³.`};};
+MG.molarity=()=>{const n=pick1([.5,1,2,3]),V=pick1([.5,1,2,4]),M=n/V;return{passage:`${n} mol of NaCl is dissolved to make ${V} L of solution.`,question:"What is the molarity?",correct:fmtN(M)+" M",wrong:[fmtN(n*V)+" M",fmtN(V/n)+" M",fmtN(M+.5)+" M"],expl:`M = moles ÷ liters = ${n}/${V} = ${fmtN(M)}.`};};
+MG.ph=()=>{const e=randInt(2,11);return{passage:`A solution has [H⁺] = 1.0 × 10⁻${e} M.`,question:"What is its pH?",correct:String(e),wrong:W(14-e,-e,e+1),expl:`pH = −log[H⁺] = ${e}. ${e<7?"Acidic.":e===7?"Neutral.":"Basic."}`};};
+MG.boyle=()=>{const P1=pick1([1,2,3,4]),V1=pick1([6,8,12]),k=P1*V1,P2=pick1([2,3,4,6].filter(p=>k%p===0&&p!==P1)),V2=k/P2;return{passage:`A gas at constant temperature occupies ${V1} L at ${P1} atm.`,question:`What is its volume at ${P2} atm?`,correct:fmtN(V2)+" L",wrong:[fmtN(V1*P2/P1)+" L",(V1+P2)+" L",(V1-P2)+" L"],expl:`P₁V₁ = P₂V₂ → ${P1}×${V1} = ${P2}×V₂ → V₂ = ${fmtN(V2)} L.`};};
+MG.newton=()=>{const m=randInt(2,12),a=randInt(2,9);return{passage:`A ${m} kg cart accelerates at ${a} m/s².`,question:"What is the net force?",correct:m*a+" N",wrong:[fmtN(m/a)+" N",(m+a)+" N",fmtN(m*a*9.8)+" N"],expl:`F = ma = ${m} × ${a} = ${m*a} N.`};};
+MG.kinetic=()=>{const m=pick1([2,4,6,8]),v=randInt(2,8),K=m*v*v/2;return{passage:`A ${m} kg object moves at ${v} m/s.`,question:"What is its kinetic energy?",correct:K+" J",wrong:[m*v+" J",m*v*v+" J",fmtN(m*v/2)+" J"],expl:`KE = ½mv² = ½(${m})(${v})² = ${K} J.`};};
+MG.ohm=()=>{const I=randInt(2,8),R=randInt(3,12);return{passage:`A ${R} Ω resistor carries ${I} A.`,question:"What is the voltage across it?",correct:I*R+" V",wrong:[fmtN(R/I)+" V",(I+R)+" V",I*R*I+" V"],expl:`V = IR = ${I} × ${R} = ${I*R} V.`};};
+MG.wave=()=>{const f=pick1([2,5,10,20,50]),l=pick1([.5,2,4,10]),v=f*l;return{passage:`A wave has frequency ${f} Hz and wavelength ${l} m.`,question:"What is its speed?",correct:fmtN(v)+" m/s",wrong:[fmtN(f/l)+" m/s",fmtN(f+l)+" m/s",fmtN(l/f)+" m/s"],expl:`v = fλ = ${f} × ${l} = ${fmtN(v)} m/s.`};};
+MG.pyramid=()=>{const P=pick1([10000,20000,50000]),l=randInt(2,3),E=P/10**l,nms=["producers","primary consumers","secondary consumers","tertiary consumers"];return{passage:`Producers capture ${P.toLocaleString()} kcal. Assume 10% of energy passes between trophic levels.`,question:`How much energy reaches ${nms[l]}?`,correct:E.toLocaleString()+" kcal",wrong:[(E*10).toLocaleString()+" kcal",(E/10).toLocaleString()+" kcal",(P/l).toLocaleString()+" kcal"],expl:`${P.toLocaleString()} × 0.1^${l} = ${E.toLocaleString()} kcal.`};};
+MG.punnett=()=>{const t=pick1([["Aa × Aa","3/4"],["Aa × aa","1/2"],["AA × Aa","1"]]);return{passage:`A cross is made: ${t[0]}. "A" is completely dominant over "a".`,question:"What fraction of offspring should show the dominant phenotype?",correct:t[1],wrong:["1/4","1/2","3/4","1"].filter(x=>x!==t[1]).slice(0,3),expl:`A Punnett square for ${t[0]} gives ${t[1]} dominant-phenotype offspring.`};};
+MG.gdp=()=>{const C=randInt(10,16)*100,I=randInt(2,5)*100,Gv=randInt(3,6)*100,X=randInt(15,30)*10,M=randInt(10,25)*10,Y=C+I+Gv+X-M;return{passage:`In billions of dollars: consumption ${C}, investment ${I}, government ${Gv}, exports ${X}, imports ${M}.`,question:"What is GDP (billions)?",correct:String(Y),wrong:W(C+I+Gv,C+I+Gv+X+M,Y+M),expl:`GDP = C + I + G + (X − M) = ${Y}.`};};
+MG.mult=()=>{const r=pick1([.5,.75,.8,.9]),m=1/(1-r);return{passage:`The marginal propensity to consume is ${r}.`,question:"What is the spending multiplier?",correct:fmtN(m),wrong:[fmtN(1/r),fmtN(r),fmtN(1/(1+r))],expl:`1/(1 − MPC) = 1/(1 − ${r}) = ${fmtN(m)}.`};};
+MG.elast=()=>{const dp=pick1([10,20]),dq=pick1([5,10,20]),e=dq/dp;return{passage:`When price rises ${dp}%, quantity demanded falls ${dq}%.`,question:"What is the absolute value of price elasticity of demand?",correct:fmtN(e),wrong:[fmtN(dp/dq),fmtN(dp+dq),fmtN(dp*dq/100)],expl:`%ΔQ ÷ %ΔP = ${dq}/${dp} = ${fmtN(e)} → demand is ${e>1?"elastic":e<1?"inelastic":"unit elastic"}.`};};
+MG.bin=()=>{const n=randInt(5,60),b=n.toString(2);return{passage:`A binary number is ${b}.`,question:"What is its decimal value?",correct:String(n),wrong:W(n+1,n-1,n+2),expl:`Add the place values of the 1-bits: ${b.split("").map((c,i)=>c==="1"?2**(b.length-1-i):null).filter(x=>x!==null).join(" + ")} = ${n}.`};};
+MG.bits=()=>{const k=randInt(3,8);return{grid:true,accept:[k],passage:`A program gives a unique binary code to each of ${2**k} items.`,question:"What is the minimum number of bits per code?",expl:`k bits hold 2^k values; 2^${k} = ${2**k}, so ${k} bits.`};};
+MG.loop=()=>{const n=randInt(4,9);return{passage:`total ← 0\nFOR i FROM 1 TO ${n}\n    total ← total + i\nDISPLAY(total)`,question:"What value is displayed?",correct:String(n*(n+1)/2),wrong:W(n*n,n*(n-1)/2,n),expl:`1 + 2 + … + ${n} = ${n}(${n}+1)/2 = ${n*(n+1)/2}.`};};
+const AGR=[["The results of the three experiments",1],["The key to the lab cabinets",0],["A box of old photographs",0],["The leaders of the research team",1],["The books on the top shelf",1],["The price of the tickets",0],["Each of the volunteers",0],["The members of the committee",1],["The windows in the old building",1]];
+MG.agree=()=>{const[s,pl]=pick1(AGR);return{passage:`${s} ______ under review.`,question:"Which choice completes the text so that it conforms to the conventions of Standard English?",correct:pl?"are":"is",wrong:[pl?"is":"are",pl?"was":"were",pl?"has been":"have been"],expl:`The verb agrees with the head noun, not the word nearest the verb. Here the head noun is ${pl?"plural":"singular"}.`};};
+MG.satData=()=>{const v1=randInt(75,92),v2=v1-randInt(15,25),v3=v2-randInt(15,25),s1=v1-10,s2=v2-12,s3=Math.max(5,v3-10);return{passage:"A marine ecologist hypothesizes that seagrass coverage depends directly on how much light reaches the sea floor.",visual:tbl(["Estuary","Light Penetration","Seagrass Coverage"],[["North Cove",v1+"%",s1+"%"],["East Inlet",v2+"%",s2+"%"],["South Harbor",v3+"%",s3+"%"]]),question:"Which choice best describes data from the table that support the hypothesis?",correct:`North Cove had both the highest light penetration (${v1}%) and the highest seagrass coverage (${s1}%).`,wrong:["East Inlet had lower light penetration than South Harbor.","Seagrass coverage was the same in all estuaries regardless of light.","South Harbor had higher seagrass coverage than North Cove."],expl:`More light ↔ more seagrass: the best-lit estuary has the most seagrass and the dimmest has the least.`};};
+const gs=(sk,d,...fns)=>fns.map(f=>G(sk,d,MG[f]));
+
+// ===================== QUESTION BANKS =====================
+const MATHCORE=[...gs("Algebra",1,"linCost","linEq","linEqGrid","lineEval"),...gs("Algebra",2,"system2","ineq","slope"),...gs("Advanced Math",2,"func","quad","vertex","expGrowth"),
+ ...gs("Problem-Solving & Data",1,"percent","median","rate"),...gs("Problem-Solving & Data",2,"ratio","meanGrid","prob","scatter"),
+ ...gs("Geometry & Trig",1,"pyth","sin"),...gs("Geometry & Trig",2,"circle","cyl","dist")];
+BK.SATM=[...MATHCORE];
+BK.ACTM=[...MATHCORE,...gs("Intermediate Algebra",2,"log","arith"),...gs("Matrices",2,"det"),...gs("Trigonometry",2,"tan")];
+BK.SATRW=[
+ F("Words in Context",1,`The archive's nineteenth-century letters were once considered ______ because the ink had faded and the pages were fragile; multispectral imaging has finally allowed historians to read them.`,"Which choice completes the text with the most logical and precise word?","indecipherable",["ubiquitous","superfluous","lucrative"],`Faded ink and fragile pages mean the letters couldn't be read, so "indecipherable" fits.`),
+ F("Words in Context",2,`Rather than offering a ______ overview of the city's architecture, the guidebook focuses narrowly on twelve buildings built between 1920 and 1935.`,"Which choice completes the text with the most logical and precise word?","comprehensive",["tentative","reluctant","ambiguous"],`"Rather than…focuses narrowly" sets up a contrast with something broad: "comprehensive."`),
+ F("Words in Context",2,"Although the senator's speech was ______, lasting nearly four hours, it contained little substance.","Which choice completes the text with the most logical and precise word?","protracted",["concise","cryptic","impartial"],`"Lasting nearly four hours" defines the missing word: "protracted" means unusually long.`),
+ F("Central Ideas",1,"While historic preservation traditionally prioritizes physical architectural integrity, contemporary urban planning increasingly emphasizes cultural sustainability—integrating community memory and intangible heritage into zoning frameworks.","Which choice best states the main idea of the text?","Modern urban planning includes cultural memory alongside physical preservation.",["Historic preservation should focus only on structural durability.","Intangible heritage is rarely considered in zoning laws.","Architectural integrity no longer matters in revitalization."],"The text contrasts a traditional focus with a newer addition; only A captures both."),
+ F("Information & Ideas",1,"Researchers studying deep-sea hydrothermal vents discovered bacteria that thrive in total darkness by oxidizing hydrogen sulfide—a process called chemosynthesis.","According to the text, how do these bacteria survive without sunlight?","By oxidizing hydrogen sulfide",["By absorbing heat from magma","By eating photosynthetic plankton","By becoming dormant"],"The text states it directly: they thrive by oxidizing hydrogen sulfide."),
+ F("Inferences",2,"Researchers expected plants kept in darkness to die within days. Instead, the plants survived for weeks by drawing on starch stored in their roots. This suggests that ______","Which choice most logically completes the text?","root starch reserves can sustain some plants through extended darkness.",["plants do not need light for photosynthesis.","darkness speeds up plant growth.","starch cannot be stored in roots."],"Survival on stored starch shows reserves can sustain a plant for a time."),
+ F("Command of Evidence",1,"A botanist concluded that seedlings given brief morning light grow taller than seedlings given the same amount of light in the late afternoon.","Which finding would most directly support the conclusion?","Morning-light seedlings averaged 14.2 cm, whereas afternoon-light seedlings averaged 9.1 cm.",["Both groups received 200 mL of water every morning.","All seedlings were in identical pots with the same soil.","The greenhouse was kept at 22°C throughout."],"Only A compares the heights of the two groups; the others describe controls."),
+ F("Text Structure",1,"Unlike earlier trail maps that displayed only paved highways, the new regional atlas marks seasonal footpaths and elevation contours, enabling hikers to plan safe routes between remote villages.","Which choice best describes the function of the text?","It explains the practical advantages of a more detailed map.",["It argues that paved highways should be closed.","It lists the printing techniques used for the atlas.","It compares hiking conditions across seasons."],"The text contrasts old maps with the atlas and explains how its detail helps hikers."),
+ F("Transitions",1,"Urban community gardens capture rainwater and reduce runoff into city drains. ______ their vegetation provides shade that lowers neighborhood temperatures during heat waves.","Which choice completes the text with the most logical transition?","Moreover,",["Instead,","Nevertheless,","Conversely,"],"The second sentence adds another benefit, so an additive transition fits."),
+ F("Transitions",2,"Early prototypes of the ceramic water filter trapped large sediment particles; ______ laboratory tests showed it failed to remove dissolved heavy metals.","Which choice completes the text with the most logical transition?","however,",["therefore,","similarly,","for instance,"],"Success with sediment contrasts with failure on metals."),
+ F("Boundaries",2,"The first clinical trial produced a modest improvement in recovery time ______ the second trial showed no measurable difference between the two groups.","Which choice completes the text so that it conforms to the conventions of Standard English?","; however,",[", however,","however","and;"],"Two independent clauses joined by a conjunctive adverb need a semicolon before it and a comma after. A comma alone is a comma splice."),
+ F("Form, Structure & Sense",2,"By the time the rescue team arrived, the hikers ______ for nearly two days.","Which choice completes the text so that it conforms to the conventions of Standard English?","had been waiting",["have been waiting","wait","will wait"],"An action ongoing before another past action needs the past perfect progressive."),
+ F("Rhetorical Synthesis",2,"A student took these notes:\n• In 2023, the City Museum introduced free digital audio guides.\n• The guides feature two-minute interviews with curators and artists.\n• Exit surveys showed visitor satisfaction rose from 74% to 91% after the launch.\n\nThe student wants to emphasize the impact of the audio guides.","Which choice most effectively accomplishes this goal?","After introducing curator-narrated audio guides in 2023, the City Museum saw visitor satisfaction climb from 74% to 91%.",["The City Museum's audio guides contain two-minute interviews with artists.","Before 2023, the City Museum conducted exit surveys.","Curators and artists often discuss exhibits in short interviews."],"Only A connects the guides to the measured change (the impact)."),
+ F("Cross-Text Connections",3,"Text 1: Author A argues that cities should build more bike lanes because they reduce car traffic.\nText 2: Author B reports a study of three cities where new bike lanes did not reduce car traffic but cut cyclist injuries by a third.","How would Author B most likely respond to Author A's claim?","By noting that bike lanes may be worthwhile for safety even if they do not reduce traffic",["By agreeing that bike lanes always reduce traffic","By arguing cyclists are safer without bike lanes","By claiming traffic cannot be measured"],"B's data contradict the traffic claim but show a different benefit."),
+ ...gs("Command of Evidence",2,"satData","sciGraph","sciTrend"),...gs("Form, Structure & Sense",2,"agree")];
+const AQ="Choose the option that best replaces the bracketed portion. Choose NO CHANGE if it is already correct.";
+BK.ACTE=[
+ F("Subject-Verb Agreement",2,"Neither the lead engineer nor the developers [was] aware of the outage.",AQ,"were",["NO CHANGE","is","has been"],`With neither…nor, the verb agrees with the nearer subject ("developers," plural).`),
+ F("Subject-Verb Agreement",1,"Each of the student programmers [have] submitted a final project.",AQ,"has",["NO CHANGE","are","were"],`"Each" is singular.`),
+ F("Subject-Verb Agreement",1,"The collection of field notes [were] stored in a climate-controlled room.",AQ,"was",["NO CHANGE","are","have been"],`The subject is "collection" (singular).`),
+ F("Subject-Verb Agreement",2,"A group of volunteers, along with its coordinator, [are] preparing the garden.",AQ,"is",["NO CHANGE","were","have been"],`"Along with…" does not change the subject, "group."`),
+ F("Punctuation",2,"The telescope detected a faint signal[, it was] later confirmed by a second instrument.",AQ,"; it was",["NO CHANGE","it was",", it, was"],"Two independent clauses need a semicolon, period, or conjunction; a comma alone is a splice."),
+ F("Punctuation",2,"Because the sample size was small[. The] team repeated the experiment.",AQ,", the",["NO CHANGE","; the",": the"],"A dependent clause must attach to the main clause with a comma."),
+ F("Punctuation",1,"The company released [it's] annual report on Tuesday.",AQ,"its",["NO CHANGE","its'","their"],`"It's" means "it is"; the possessive is "its."`),
+ F("Punctuation",2,"The [childrens'] toys were scattered across the floor.",AQ,"children's",["NO CHANGE","childrens","childrens's"],`"Children" is already plural, so add 's.`),
+ F("Verb Tense",1,"The committee reached a decision after it had carefully [considers] each proposal.",AQ,"considered",["NO CHANGE","consider","considering"],`Past perfect: "had considered."`),
+ F("Parallel Structure",2,"Hiking, swimming, and [to bike] are my favorite summer activities.",AQ,"biking",["NO CHANGE","bike","to biking"],"Items in a series should be parallel (-ing forms)."),
+ F("Conciseness",1,"The meeting was postponed [due to the fact that] the speaker was ill.",AQ,"because",["NO CHANGE","on account of the reason that","owing to the fact being that"],`"Because" is clearest and most concise.`),
+ F("Pronouns",2,"The award was presented to Dana and [I].",AQ,"me",["NO CHANGE","myself","mine"],`The pronoun is the object of "to," so use "me."`),
+ F("Pronouns",2,"The author [which] wrote the memoir will speak tonight.",AQ,"who",["NO CHANGE","whom","whose"],`Use "who" for people (subject of "wrote").`),
+ F("Transitions",2,"The first bridge was cheap and quick to build. [Furthermore,] it collapsed within a year.",AQ,"However,",["NO CHANGE","Therefore,","Similarly,"],"The collapse contrasts with the positives."),
+ F("Word Choice",2,"The heavy snow had a negative [affect] on attendance.",AQ,"effect",["NO CHANGE","affects","affective"],`"Effect" is the noun meaning result.`),
+ F("Modifiers",3,"Walking along the shore, a bright shell caught Maria's eye.","Which choice corrects the modifier problem?","Walking along the shore, Maria noticed a bright shell.",["Walking along the shore, the shell caught Maria's eye.","A bright shell, walking along the shore, caught Maria's eye.","Maria's eye was caught by a bright shell, walking along the shore."],"The opening phrase must modify the person walking: Maria."),
+ ...gs("Subject-Verb Agreement",2,"agree")];
+const P1="[Literary Narrative] Every evening at dusk, Tomás climbed the one hundred and twelve steps to the lamp room, a ritual he had performed for thirty-one years. The automated beacon installed last spring had made the climb unnecessary, and the harbor authority had politely suggested he retire. Instead, Tomás continued to polish the brass fittings and wipe the salt from the great lens, though no ship's captain would ever notice. When his granddaughter asked why he bothered, he shrugged and said that a light worth keeping was worth keeping well. She looked up at the lens, which gleamed in the last of the sunlight, and did not ask again.";
+const P2="[Natural Science] When a honeybee forager discovers a rich patch of flowers, she returns to the hive and performs a \"waggle dance\" on the vertical comb. The angle of the dance relative to vertical indicates the direction of the food relative to the sun, while the duration of the waggling run signals distance: roughly one second per kilometer. In one study, researchers moved a hive and found that foragers adjusted the dance angle within minutes as the sun moved across the sky. Some biologists had long believed the dance was merely an excited response to nectar; the precision of these adjustments, however, suggests that the dance conveys information that nestmates actively use.";
+const P3="[Social Science] In the early nineteenth century, most American libraries were subscription libraries: members paid yearly fees, which limited access to those with money to spare. The idea of a tax-supported public library gained ground after the Boston Public Library opened in 1854, supported by the argument that an informed citizenry was essential to a democratic republic. Critics worried that taxpayers would be forced to fund reading material they considered frivolous, particularly novels. Librarians responded by stocking both practical manuals and popular fiction, reasoning that people who developed the habit of reading for pleasure would eventually seek out more demanding works.";
+BK.ACTR=[
+ GRP("Literary Narrative",2,[
+  {passage:P1,question:"The passage suggests that Tomás keeps maintaining the lens because he:",correct:"takes pride in caring for something he values.",wrong:["hopes the harbor authority will reverse its decision.","believes the automated beacon is unreliable.","wants his granddaughter to take his job."],expl:`His remark that "a light worth keeping was worth keeping well" shows pride and care.`},
+  {passage:P1,question:`As used in the first sentence, "ritual" most nearly means:`,correct:"a habitual practice.",wrong:["a formal ceremony.","a religious obligation.","a rehearsal."],expl:`"Performed for thirty-one years" signals a regular habit.`},
+  {passage:P1,question:"The last sentence suggests the granddaughter:",correct:"came to understand her grandfather's motivation.",wrong:["was frightened by the height.","disagreed but chose not to argue.","wanted to leave the lighthouse."],expl:"She looks at the gleaming lens and stops asking, implying she now understands."}]),
+ GRP("Natural Science",2,[
+  {passage:P2,question:"The primary purpose of the passage is to:",correct:"explain how the waggle dance conveys information and why researchers consider it meaningful.",wrong:["argue that bees are the most intelligent insects.","describe how beekeepers relocate hives.","show that bees cannot navigate without the sun."],expl:"The passage explains what the dance communicates and the evidence that bees use it."},
+  {passage:P2,question:"According to the passage, the duration of the waggling run indicates the food source's:",correct:"distance from the hive.",wrong:["direction relative to the sun.","nectar quality.","time of day."],expl:`"The duration of the waggling run signals distance."`},
+  {passage:P2,question:"The relocation study most directly challenges which view?",correct:"That the dance is only an excited reaction to nectar.",wrong:["That bees dance on a vertical comb.","That the sun moves across the sky.","That foragers return to the hive."],expl:"Precise adjustments suggest the dance carries information."}]),
+ GRP("Social Science",2,[
+  {passage:P3,question:"Subscription libraries limited access because:",correct:"members had to pay yearly fees.",wrong:["they opened only on weekends.","they refused to stock novels.","they were funded entirely by taxes."],expl:`Fees "limited access to those with money to spare."`},
+  {passage:P3,question:"Librarians stocked popular fiction because they reasoned that:",correct:"pleasure reading could lead readers to more demanding books.",wrong:["novels were cheaper than manuals.","critics had requested more fiction.","fiction would reduce the need for tax support."],expl:"The last sentence gives this reasoning."},
+  {passage:P3,question:"The critics' concern was primarily about:",correct:"how public money would be spent.",wrong:["whether libraries were democratic.","whether novels were legal.","the cost of the building."],expl:`They worried taxpayers would "fund reading material they considered frivolous."`}])];
+BK.ACTS=[
+ GRP("Data Representation",1,[
+  {passage:"[Data Representation] Bean plants received different masses of fertilizer for four weeks. Soil, light and water were the same for all plants.",visual:tbl(["Fertilizer (g)","Mean height (cm)"],[[0,12],[5,18],[10,24],[15,24]]),question:"What was the independent variable?",correct:"Mass of fertilizer",wrong:["Mean plant height","Amount of water","Type of soil"],expl:"The experimenter varied fertilizer mass; height is the measured (dependent) variable."},
+  {passage:"[Data Representation] Bean plants received different masses of fertilizer for four weeks. Soil, light and water were the same for all plants.",visual:tbl(["Fertilizer (g)","Mean height (cm)"],[[0,12],[5,18],[10,24],[15,24]]),question:"Going from 10 g to 15 g of fertilizer resulted in:",correct:"no change in mean height.",wrong:["an increase of 6 cm.","a decrease of 6 cm.","a doubling of mean height."],expl:"Both had a mean height of 24 cm."},
+  {passage:"[Data Representation] Bean plants received different masses of fertilizer for four weeks. Soil, light and water were the same for all plants.",visual:tbl(["Fertilizer (g)","Mean height (cm)"],[[0,12],[5,18],[10,24],[15,24]]),question:"A plant given 2.5 g would most likely have a height between:",correct:"12 cm and 18 cm.",wrong:["0 cm and 12 cm.","18 cm and 24 cm.","24 cm and 30 cm."],expl:"2.5 g lies between 0 g (12 cm) and 5 g (18 cm)."}]),
+ GRP("Conflicting Viewpoints",3,[
+  {passage:"[Conflicting Viewpoints] Two hypotheses explain a mass extinction 66 million years ago.\n• Hypothesis A: A large asteroid struck Earth, blocking sunlight worldwide.\n• Hypothesis B: Prolonged massive volcanic eruptions changed the climate.",question:"Which finding would most support Hypothesis A?",correct:"A thin, worldwide layer of iridium-rich clay dated to the extinction",wrong:["Thick lava deposits formed over hundreds of thousands of years","Evidence that sea levels fell slowly over millions of years","Fossils showing species had declined gradually before the event"],expl:"Iridium is rare in Earth's crust but common in asteroids."},
+  {passage:"[Conflicting Viewpoints] Two hypotheses explain a mass extinction 66 million years ago.\n• Hypothesis A: A large asteroid struck Earth, blocking sunlight worldwide.\n• Hypothesis B: Prolonged massive volcanic eruptions changed the climate.",question:"Which finding would most support Hypothesis B?",correct:"Lava deposits covering a large region formed over a long period around the time of the extinction",wrong:["A single large crater dated to the extinction","A worldwide layer of iridium-rich clay","Evidence the extinction happened within days"],expl:"Prolonged eruptions are B's mechanism, so thick lava of the right age supports it."}]),
+ F("Research Summaries",1,"[Research Summaries] A student tests how nitrogen fertilizer affects bean height over 4 weeks, using the same variety, soil, pots, light and watering for all pots and varying only fertilizer mass.","Why did she keep light, water, and soil constant?","To isolate the effect of fertilizer on plant height.",["To make every plant the same final height.","To avoid needing a control group.","To test several independent variables at once."],"Controlling other variables lets her attribute changes to fertilizer."),
+ F("Data Representation",2,"[Data Representation] A survey notes that years with more boat traffic on Clear Lake also had more shoreline erosion. Rainfall, storm winds and water level were not recorded.","Which statement is most scientifically justified?","The correlation alone does not prove that boat traffic caused the erosion.",["Boat traffic is proven to be the sole cause.","Erosion increases at a constant rate each year.","Storm winds have no effect on shorelines."],"Unmeasured factors could also explain erosion; correlation ≠ causation."),
+ F("Data Representation",2,"[Data Representation] A rigid, sealed steel cylinder holding 2.0 mol of nitrogen was heated from 20°C to 60°C. The pressure rose from 100 kPa to 114 kPa.","Which variable was held constant?","Container volume",["Gas temperature","Gas pressure","Kinetic energy of the molecules"],"A rigid, sealed container keeps volume (and moles) constant."),
+ ...gs("Data Representation",1,"sciTrend","sciGraph"),...gs("Data Representation",2,"sciInterp")];
+
+// ---- HS course banks ----
+BK.ALG1=[...gs("Linear equations",1,"linCost","linEq","linEqGrid","lineEval"),...gs("Inequalities",2,"ineq"),...gs("Lines & slope",1,"slope","lineEval"),...gs("Systems",2,"system2"),...gs("Functions",1,"func"),...gs("Quadratics",2,"quad"),...gs("Quadratics",3,"vertex"),...gs("Ratios & percents",1,"ratio","percent"),...gs("Data",1,"median"),...gs("Data",2,"meanGrid","scatter"),...gs("Probability",2,"prob"),...gs("Sequences",2,"arith"),
+ Q("Functions",1,"Which relation is NOT a function?","{(1, 2), (3, 4), (3, 5)}",["{(1, 2), (2, 2), (3, 2)}","{(0, 1), (1, 2), (2, 3)}","{(5, 1), (6, 2), (7, 3)}"],"The input 3 maps to both 4 and 5."),
+ Q("Exponents",1,"Which expression equals x³ · x⁴?","x⁷",["x¹²","2x⁷","x⁻¹"],"Add exponents when multiplying like bases."),
+ Q("Quadratics",2,"Which is the factored form of x² + 5x + 6?","(x + 2)(x + 3)",["(x + 1)(x + 6)","(x − 2)(x − 3)","(x + 5)(x + 1)"],"Find two numbers that multiply to 6 and add to 5: 2 and 3."),
+ Q("Data",2,"Adding a very large outlier most strongly affects which measure?","The mean",["The median","The mode","The interquartile range only"],"The mean uses every value; the median is resistant to outliers.")];
+BK.GEO=[...gs("Right triangles",1,"pyth"),...gs("Trigonometry",1,"sin"),...gs("Trigonometry",2,"tan"),...gs("Circles",1,"circle"),...gs("Solids",2,"cyl"),...gs("Coordinate geometry",1,"dist","slope"),
+ Q("Proofs",1,"Which congruence criterion uses two angles and the included side?","ASA",["SSA","AAA","SSS"],"ASA = Angle–Side–Angle. SSA and AAA do not guarantee congruence."),
+ Q("Transformations",2,"A point (3, −2) is reflected across the x-axis. What are the new coordinates?","(3, 2)",["(−3, −2)","(−3, 2)","(2, 3)"],"Reflecting across the x-axis changes the sign of y."),
+ Q("Transformations",2,"Which transformation does NOT preserve size?","Dilation with scale factor 2",["Rotation","Reflection","Translation"],"Rigid motions preserve size; dilations do not."),
+ Q("Triangles",1,"The interior angles of a triangle always sum to:","180°",["90°","270°","360°"],"Triangle Angle Sum Theorem."),
+ Q("Polygons",2,"What is the sum of the interior angles of a hexagon?","720°",["540°","900°","360°"],"(n − 2)·180° = 4·180° = 720°.")];
+BK.ALG2=[...gs("Quadratics",2,"quad"),...gs("Quadratics",3,"vertex"),...gs("Exponentials & logs",2,"log","expGrowth"),...gs("Sequences",2,"arith"),...gs("Functions",1,"func"),...gs("Systems",2,"system2"),...gs("Statistics",2,"z","prob"),
+ Q("Complex numbers",1,"What is i² (where i is the imaginary unit)?","−1",["1","i","−i"],"By definition i = √−1, so i² = −1."),
+ Q("Logarithms",2,"Which equation is equivalent to log₂ 8 = 3?","2³ = 8",["3² = 8","8³ = 2","2⁸ = 3"],"log_b a = c means b^c = a."),
+ Q("Functions",3,"If f(x) = 2x + 3, what is f⁻¹(x)?","(x − 3)/2",["2x − 3","(x + 3)/2","x/2 + 3"],"Swap x and y, then solve: x = 2y + 3 → y = (x − 3)/2.")];
+BK.PRE=[...gs("Trigonometry",2,"tan"),...gs("Logs & exponentials",2,"log","expGrowth"),...gs("Sequences",2,"arith"),...gs("Matrices",2,"det"),...gs("Limits (intro)",3,"limit"),...gs("Functions",2,"func","vertex"),
+ Q("Trigonometry",2,"What is the period of y = sin(2x)?","π",["2π","π/2","4π"],"Period = 2π/|b| = π."),
+ Q("Trigonometry",2,"Which identity is always true?","sin²θ + cos²θ = 1",["sin θ + cos θ = 1","tan θ = cos θ / sin θ","sin 2θ = 2 sin θ"],"This is the Pythagorean identity."),
+ Q("Trigonometry",3,"What is 150° in radians?","5π/6",["2π/3","3π/4","π/6"],"150 × π/180 = 5π/6.")];
+BK.CALC=[...gs("Differentiation",1,"deriv"),...gs("Differentiation",2,"chain"),...gs("Limits",2,"limit"),...gs("Applications",2,"crit"),...gs("Integration",2,"integral"),
+ Q("Differentiation",1,"What is d/dx [sin x]?","cos x",["−cos x","−sin x","tan x"],"The derivative of sin x is cos x."),
+ Q("Differentiation",1,"What is d/dx [ln x]?","1/x",["x","eˣ","ln x / x"],"The derivative of ln x is 1/x."),
+ Q("Limits",2,"For f to be continuous at x = a, which must hold?","lim(x→a) f(x) = f(a)",["f′(a) exists and is nonzero","f(a) = 0","The limit is ∞"],"Continuity requires the limit to equal the function value."),
+ Q("Applications",2,"If f′(x) > 0 on an interval, then f is:","increasing",["decreasing","concave up","constant"],"A positive derivative means increasing."),
+ Q("Applications",3,"If f″(x) < 0 on an interval, the graph of f is:","concave down",["concave up","increasing","linear"],"A negative second derivative means concave down."),
+ Q("Integration",2,"What is ∫ 3x² dx?","x³ + C",["6x + C","3x³ + C","x² + C"],"Raise the exponent and divide: 3x³/3 = x³."),
+ Q("Integration",3,"The Fundamental Theorem says ∫ₐᵇ f′(x) dx equals:","f(b) − f(a)",["f′(b) − f′(a)","f(b) + f(a)","(b − a)f′(a)"],"Integrating a derivative gives net change.")];
+BK.STAT=[...gs("Exploring data",2,"z","median"),...gs("Probability",2,"prob","binom"),...gs("Inference",3,"moe"),
+ Q("Sampling",1,"Which sampling method gives every member of the population an equal chance of selection?","Simple random sample",["Convenience sample","Voluntary response sample","Quota sample"],"Random selection gives each member an equal chance."),
+ Q("Experiments",2,"The main purpose of random assignment is to:","balance lurking variables across treatment groups",["ensure a large sample","make the study double-blind","guarantee significant results"],"Randomization spreads unmeasured variables evenly across groups."),
+ Q("Inference",2,"A p-value of 0.03 with α = 0.05 means we should:","reject the null hypothesis",["fail to reject the null","accept the null","conclude the null is 97% likely true"],"If p < α, reject H₀. A p-value is not the probability H₀ is true."),
+ Q("Inference",3,"A Type I error is:","rejecting a true null hypothesis",["failing to reject a false null hypothesis","using a biased sample","choosing the wrong test statistic"],"Type I = false positive."),
+ Q("Exploring data",2,"A correlation of r = −0.92 indicates:","a strong negative linear relationship",["a weak negative relationship","a strong positive relationship","no relationship"],"|r| near 1 is strong; the sign shows direction."),
+ Q("Exploring data",2,"In a right-skewed distribution, typically:","the mean is greater than the median",["the mean is less than the median","the mean equals the median","the mode is greater than the mean"],"A long right tail pulls the mean upward.")];
+BK.EARTH=[...gs("Data interpretation",1,"sciTrend","sciGraph"),...gs("Data interpretation",2,"sciInterp"),...gs("Matter",2,"density"),...gs("Waves",2,"wave"),
+ Q("Plate tectonics",1,"At a divergent boundary, plates:","move apart, creating new crust",["collide, forming mountains","slide past each other","sink into the mantle"],"Divergent boundaries (like mid-ocean ridges) form new crust."),
+ Q("Plate tectonics",2,"Which feature is typical of a subduction zone?","Volcanic arcs and deep ocean trenches",["Rift valleys","Transform faults only","Flat abyssal plains"],"One plate descends under another, forming a trench and volcanoes."),
+ Q("Rock cycle",1,"Which rock type forms when magma cools?","Igneous",["Sedimentary","Metamorphic","Fossiliferous"],"Igneous rocks form from cooled magma or lava."),
+ Q("Weather & climate",1,"What mainly causes Earth's seasons?","The tilt of Earth's axis",["Distance from the Sun","The Moon's gravity","Solar flares"],"The 23.5° tilt changes how directly sunlight hits each hemisphere."),
+ Q("Astronomy",1,"The Sun produces energy mainly through:","nuclear fusion",["nuclear fission","chemical burning","gravitational collapse alone"],"Hydrogen fuses into helium in the core."),
+ Q("Geologic time",2,"By the law of superposition, in undisturbed sedimentary layers the oldest layer is:","at the bottom",["at the top","in the middle","the thickest"],"New layers are deposited on top of older ones."),
+ Q("Hydrosphere",1,"Which process moves water from oceans into the atmosphere?","Evaporation",["Condensation","Precipitation","Infiltration"],"Liquid water becomes vapor by evaporation.")];
+BK.BIO=[...gs("Genetics",2,"punnett"),...gs("Ecology",2,"pyramid"),...gs("Data interpretation",1,"sciTrend","sciGraph"),
+ Q("Cells",1,"Which organelle is the main site of ATP production?","Mitochondrion",["Ribosome","Golgi apparatus","Lysosome"],"Mitochondria carry out most cellular respiration."),
+ Q("Cells",2,"Photosynthesis takes place in the:","chloroplast",["mitochondrion","nucleus","endoplasmic reticulum"],"Chloroplasts contain chlorophyll."),
+ Q("Genetics",1,"DNA is made of repeating units called:","nucleotides",["amino acids","fatty acids","monosaccharides"],"Each nucleotide has a sugar, phosphate and base."),
+ Q("Genetics",2,"Transcription produces:","mRNA",["DNA","a protein","tRNA only"],"RNA polymerase makes mRNA from a DNA template."),
+ Q("Evolution",1,"Natural selection acts directly on:","phenotypes",["genotypes only","acquired habits","mutations before they exist"],"Selection favors traits that improve survival and reproduction."),
+ Q("Ecology",1,"Which organisms are decomposers?","Fungi and many bacteria",["Plants","Herbivores","Apex predators"],"Decomposers break down dead matter and recycle nutrients."),
+ Q("Cell division",2,"Meiosis produces cells that are:","haploid and genetically different",["diploid and identical","haploid and identical","diploid and different"],"Meiosis halves chromosome number and shuffles alleles.")];
+BK.CHEM=[...gs("Matter",1,"density"),...gs("Solutions",2,"molarity"),...gs("Acids & bases",2,"ph"),...gs("Gases",2,"boyle"),
+ Q("Atomic structure",1,"Which particle determines the identity of an element?","Proton",["Neutron","Electron","Positron"],"The atomic number (protons) defines the element."),
+ Q("Bonding",1,"Which bond forms when electrons are transferred between atoms?","Ionic",["Covalent","Metallic","Hydrogen"],"Ionic bonds result from electron transfer."),
+ Q("Reactions",1,"Which equation is balanced?","2H₂ + O₂ → 2H₂O",["H₂ + O₂ → H₂O","H₂ + 2O₂ → 2H₂O","2H₂ + 2O₂ → H₂O"],"Each atom count must match on both sides."),
+ Q("Thermochemistry",2,"An exothermic reaction:","releases heat to the surroundings",["absorbs heat","has ΔH > 0","cannot be spontaneous"],"Exothermic reactions have negative ΔH."),
+ Q("Kinetics",2,"Adding a catalyst:","lowers the activation energy",["raises the equilibrium constant","changes ΔH","is permanently consumed"],"Catalysts offer a lower-energy pathway and are not consumed."),
+ Q("Acids & bases",2,"A solution with pH 3 is how many times more acidic than one with pH 5?","100",["2","10","1,000"],"Each pH unit is a factor of 10; two units = 100.")];
+BK.PHYS=[...gs("Newton's laws",1,"newton"),...gs("Energy",2,"kinetic"),...gs("Circuits",1,"ohm"),...gs("Waves",1,"wave"),
+ Q("Newton's laws",1,"An object at rest stays at rest unless acted on by a net force. This is Newton's:","first law",["second law","third law","law of gravitation"],"The law of inertia."),
+ Q("Newton's laws",2,"When you push on a wall, it pushes back equally. This is Newton's:","third law",["first law","second law","zeroth law"],"Forces come in action–reaction pairs."),
+ Q("Energy",2,"As a ball falls (ignoring air), its total mechanical energy:","remains constant",["increases","decreases","becomes zero"],"Potential energy converts into kinetic energy."),
+ Q("Kinematics",2,"The slope of a position–time graph represents:","velocity",["acceleration","displacement","force"],"Slope = Δposition/Δtime."),
+ Q("Thermodynamics",2,"Heat naturally flows from:","hotter objects to cooler objects",["cooler to hotter","low mass to high mass","low pressure to high pressure"],"Energy flows spontaneously from high to low temperature.")];
+BK.ENV=[...gs("Ecosystems",2,"pyramid"),...gs("Data interpretation",1,"sciTrend","sciGraph"),
+ Q("Climate",1,"Which gas is most responsible for the enhanced greenhouse effect?","Carbon dioxide",["Nitrogen","Argon","Oxygen"],"CO₂ and other greenhouse gases trap outgoing infrared radiation."),
+ Q("Energy",1,"Which energy source is renewable?","Solar",["Coal","Natural gas","Uranium"],"Sunlight is continually replenished."),
+ Q("Pollution",2,"Eutrophication in a lake is mainly caused by excess:","nutrients such as nitrogen and phosphorus",["heavy metals","dissolved oxygen","sunlight"],"Nutrient runoff causes algal blooms; decomposition then depletes oxygen."),
+ Q("Populations",2,"Carrying capacity is:","the maximum population an environment can sustain",["the minimum population needed to survive","a population's growth rate","the number of species present"],"K is the largest population the environment can support long-term."),
+ Q("Pollution",3,"Biomagnification of a persistent toxin is greatest in:","top predators",["producers","decomposers only","primary consumers"],"Toxins concentrate as they move up the food chain."),
+ Q("Global change",3,"A likely effect of ocean acidification is:","reduced ability of corals and shellfish to build shells",["more calcium carbonate formation","higher ocean pH","less CO₂ absorbed"],"More dissolved CO₂ lowers carbonate availability.")];
+BK.WORLD=[
+ Q("Trade & exchange",1,"Which was a major effect of the Silk Roads?","The exchange of goods, technologies, religions and diseases across Eurasia",["The isolation of China from the West","The end of long-distance trade","The founding of the Roman Republic"],"Caravans carried silk, spices and paper and spread Buddhism and disease."),
+ Q("Early modern",2,"The Columbian Exchange refers to the transfer of crops, animals and diseases between:","the Eastern and Western Hemispheres after 1492",["Europe and Asia during the Crusades","Africa and Asia only","Rome and Han China"],"It reshaped diets and populations worldwide."),
+ Q("Industrialization",1,"The Industrial Revolution began in the late 18th century in:","Great Britain",["Japan","Russia","Brazil"],"Britain had coal, iron, capital and colonial markets."),
+ Q("Empires",2,"The Pax Mongolica encouraged:","safer trade and communication across Eurasia",["isolation of Asian states","the end of the Silk Roads","the spread of Christianity to China only"],"Mongol rule secured overland routes."),
+ Q("Early modern",2,"The Atlantic slave trade primarily forced people from:","West and Central Africa to the Americas",["East Asia to Europe","Europe to Africa","India to Australia"],"Millions of enslaved Africans were taken to plantations and mines in the Americas."),
+ Q("Imperialism",2,"The Berlin Conference (1884–85) is associated with:","European rules for colonizing Africa",["the end of the slave trade","the founding of the United Nations","Japanese expansion into Korea"],"European powers divided Africa without African participation."),
+ Q("Renaissance & Reformation",2,"Martin Luther's 95 Theses (1517) challenged:","Catholic practices such as the sale of indulgences",["the divine right of kings","the printing press","the Mongol conquests"],"This sparked the Protestant Reformation."),
+ Q("Revolutions",3,"The Haitian Revolution (1791–1804) is notable as:","the only successful slave revolt to create an independent state",["a revolt that restored French rule","a Spanish colonial reform","an Ottoman uprising"],"It ended slavery and French rule in Saint-Domingue."),
+ Q("Early civilizations",1,"The Neolithic Revolution was the shift from:","foraging to agriculture",["bronze to iron tools","monarchy to republic","oral to written law"],"Farming enabled permanent settlements.")];
+BK.USH=[
+ Q("Founding",1,"The Declaration of Independence was primarily written by:","Thomas Jefferson",["George Washington","Alexander Hamilton","John Marshall"],"Jefferson drafted it for the Second Continental Congress."),
+ Q("Founding",2,"A major weakness of the Articles of Confederation was that Congress could not:","levy taxes",["declare independence","make treaties","print documents"],"The weak central government lacked the power to tax."),
+ Q("Founding",2,"The Great Compromise created:","a bicameral Congress",["the Electoral College","the Bill of Rights","a single executive council"],"The House is based on population; the Senate gives each state two members."),
+ Q("Expansion",1,"The Louisiana Purchase (1803) was bought from:","France",["Spain","Britain","Mexico"],"It roughly doubled the size of the United States."),
+ Q("Civil War",2,"The Emancipation Proclamation (1863) declared free enslaved people:","in Confederate-held territory",["in all states, including border states","only in Washington, D.C.","only in the North"],"It did not apply to loyal border states."),
+ Q("Reconstruction",2,"Which amendment guaranteed citizenship and equal protection of the laws?","The 14th",["The 13th","The 15th","The 19th"],"Ratified in 1868."),
+ Q("Civil Rights",2,"Plessy v. Ferguson (1896) upheld:",`"separate but equal" segregation`,["school desegregation","women's suffrage","the federal income tax"],"It was overturned by Brown v. Board of Education (1954)."),
+ Q("20th century",2,"Which New Deal program created old-age pensions?","The Social Security Act (1935)",["The Tennessee Valley Authority","The Homestead Act","The Glass–Steagall Act"],"Social Security provides retirement benefits funded by payroll taxes."),
+ Q("Government",2,"Marbury v. Madison (1803) established:","judicial review",["the federal income tax","executive privilege","the Electoral College"],"The Court asserted the power to strike down unconstitutional laws."),
+ Q("20th century",2,"The 19th Amendment (1920) guaranteed:","women's right to vote",["direct election of senators","an income tax","Prohibition"],"It barred denying the vote on the basis of sex.")];
+BK.GOV=[
+ Q("Constitutional foundations",1,"Separation of powers divides government into:","legislative, executive and judicial branches",["federal and state governments","two political parties","civil and criminal courts"],"Each branch has distinct powers to prevent tyranny."),
+ Q("Federalism",2,"The Tenth Amendment reserves powers to:","the states or the people",["the president","the Supreme Court","foreign governments"],"Powers not delegated to the federal government are reserved."),
+ Q("Civil liberties",1,"Which amendment protects freedom of speech, religion, press, assembly and petition?","The First",["The Fourth","The Fifth","The Tenth"],"These are First Amendment freedoms."),
+ Q("Elections",1,"How many electoral votes are needed to win the presidency?","270",["218","300","435"],"There are 538 electors; a majority is 270."),
+ Q("Congress",2,"To override a presidential veto, Congress needs:","a two-thirds vote in both chambers",["a simple majority in both chambers","three-fifths of the Senate only","unanimous consent"],"Article I requires two-thirds of each chamber."),
+ Q("Constitutional foundations",2,"Ratifying an amendment requires approval by:","three-fourths of the states",["two-thirds of the states","a national referendum","the president alone"],"After Congress proposes it, three-fourths of states must ratify."),
+ Q("Courts",2,"McCulloch v. Maryland (1819) established that:","federal law is supreme over state law and Congress has implied powers",["states can tax the federal government","the president can veto court decisions","the Senate can overrule the Court"],"It upheld the national bank and barred state taxation of it."),
+ Q("Federalist Papers",3,"In Federalist No. 10, Madison argued that a large republic would:","control the effects of factions",["eliminate political parties","concentrate power in one branch","weaken federalism"],"A large, diverse republic makes it harder for one faction to dominate.")];
+BK.MACRO=[...gs("Measurement",2,"gdp"),...gs("Fiscal policy",2,"mult"),
+ Q("Business cycle",1,"During a recession, real GDP typically:","falls",["rises","stays constant","doubles"],"A recession is a significant decline in economic activity."),
+ Q("Fiscal policy",2,"Which is expansionary fiscal policy?","Cutting taxes",["Raising interest rates","Reducing government spending","Selling government bonds"],"Lower taxes raise disposable income and aggregate demand."),
+ Q("Monetary policy",2,"If the Federal Reserve lowers the federal funds rate, it aims to:","stimulate economic activity",["reduce the money supply","combat inflation directly","raise unemployment"],"Lower rates encourage borrowing and spending."),
+ Q("Unemployment",2,"Unemployment from a mismatch between workers' skills and available jobs is:","structural",["frictional","cyclical","seasonal"],"Structural unemployment follows technological or industry shifts."),
+ Q("International trade",2,"A country has a comparative advantage when it has the:","lowest opportunity cost",["highest total output","most workers","highest tariffs"],"Comparative advantage is based on opportunity cost.")];
+BK.MICRO=[...gs("Elasticity",2,"elast"),
+ Q("Supply & demand",1,"According to the law of demand, as price rises, quantity demanded:","falls",["rises","stays constant","doubles"],"Price and quantity demanded move in opposite directions."),
+ Q("Supply & demand",2,"Higher raw-material costs shift the supply curve:","left",["right","up the curve","nowhere"],"Higher costs reduce supply at every price."),
+ Q("Supply & demand",2,"If price is above equilibrium, there will be:","a surplus",["a shortage","equilibrium","a price floor"],"Quantity supplied exceeds quantity demanded."),
+ Q("Government intervention",2,"A binding price ceiling set below equilibrium creates:","a shortage",["a surplus","more supply","no effect"],"Quantity demanded exceeds quantity supplied."),
+ Q("Costs",1,"Opportunity cost is:","the value of the next best alternative given up",["the monetary price of a good","a fixed cost","revenue minus cost"],"It measures what is sacrificed by a choice."),
+ Q("Market structures",2,"Which characterizes perfect competition?","Many firms selling identical products",["One firm and no substitutes","A few large firms","Differentiated products with brand loyalty"],"Firms are price takers.")];
+BK.PSYCH=[
+ Q("Learning",1,"In Pavlov's experiments, the bell became a:","conditioned stimulus",["unconditioned stimulus","unconditioned response","negative reinforcer"],"After pairing with food, the bell alone triggered salivation."),
+ Q("Learning",2,"Removing an unpleasant stimulus to increase a behavior is:","negative reinforcement",["positive punishment","negative punishment","extinction"],"Negative reinforcement strengthens behavior by removing something aversive."),
+ Q("Learning",2,"Bandura's Bobo doll study demonstrated:","observational learning",["classical conditioning","operant conditioning","insight learning"],"Children imitated aggression they observed."),
+ Q("Development",2,"Object permanence develops in Piaget's:","sensorimotor stage",["preoperational stage","concrete operational stage","formal operational stage"],"Infants learn objects exist when out of sight."),
+ Q("Biology",2,"The hippocampus is most associated with:","forming new explicit memories",["coordinating movement","processing fear","regulating breathing"],"Damage impairs forming new memories."),
+ Q("Social psychology",2,"Cognitive dissonance occurs when:","attitudes and behaviors conflict",["a person forgets recent events","two groups compete","a person is conditioned"],"The discomfort motivates a change in attitude or behavior."),
+ Q("Research methods",1,"The variable a researcher manipulates is the:","independent variable",["dependent variable","confounding variable","control variable"],"The IV is changed to see its effect on the DV."),
+ Q("Research methods",2,"A correlation between two variables shows that:","they are related, but not necessarily causally",["one causes the other","there is no relationship","the sample is biased"],"Correlation does not establish causation.")];
+BK.CS=[...gs("Data & binary",1,"bin"),...gs("Data & binary",2,"bits"),...gs("Algorithms",2,"loop"),
+ Q("Algorithms",1,"An algorithm is best described as:","a finite sequence of steps that solves a problem",["a programming language","a type of hardware","a way of storing data"],"Algorithms are precise step-by-step procedures."),
+ Q("Programming",1,"A variable is:","a named location that stores a value",["a fixed number that never changes","a type of loop","a network protocol"],"Variables hold data that can change."),
+ Q("Internet",1,"DNS is used to:","translate domain names into IP addresses",["encrypt web traffic","store web pages","compress files"],"DNS maps names like example.com to IP addresses."),
+ Q("Internet",2,"Data sent over the internet is broken into:","packets",["bytes only","files","frames only"],"Packets are routed independently and reassembled."),
+ Q("Internet",3,"Public-key encryption allows:","two parties to communicate securely without sharing a secret key in advance",["one key to both encrypt and decrypt","files to be compressed","passwords to be recovered"],"One key encrypts; a different private key decrypts."),
+ Q("Data",2,"Lossy compression:","permanently removes some data to reduce file size",["always restores the original exactly","increases file size","encrypts the file"],"JPEG and MP3 are examples.")];
+BK.LANG=[
+ Q("Rhetorical appeals",1,"Ethos is an appeal to:","the speaker's credibility or character",["the audience's emotions","logic and evidence","humor"],"Ethos builds trust in the speaker."),
+ Q("Rhetorical appeals",1,"Pathos is an appeal to:","emotion",["logic","authority","time"],"Pathos moves the audience's feelings."),
+ Q("Rhetorical devices",2,"Anaphora is:","repetition of a word or phrase at the beginning of successive clauses",["repetition at the end of clauses","a comparison using like or as","an exaggeration"],`Example: "We shall fight on the beaches, we shall fight on the landing grounds…"`),
+ Q("Fallacies",2,"A straw man fallacy involves:","misrepresenting an opponent's argument to make it easier to attack",["attacking the person making the argument","assuming the conclusion in the premises","appealing to a crowd"],"The distorted version is easier to defeat."),
+ Q("Fallacies",2,"An ad hominem attack targets:","the person rather than the argument",["the evidence","the premises","the logic"],"It avoids the actual claim."),
+ Q("Argument",2,"A writer who acknowledges an opposing point and then responds to it is using:","concession and rebuttal",["ad hominem","a hasty generalization","circular reasoning"],"Conceding and rebutting strengthens credibility.")];
+BK.LIT=[
+ Q("Figurative language",1,"Which is a metaphor?",`"Time is a thief."`,[`"Time passes like a thief."`,`"Time passed quickly."`,`"Time, time, time."`],"A metaphor equates two things directly; a simile uses like or as."),
+ Q("Irony",2,"Dramatic irony occurs when:","the audience knows something a character does not",["a character says the opposite of what they mean","an outcome is unexpected","the narrator is unreliable"],"It creates tension or humor."),
+ Q("Narration",2,"An unreliable narrator is one whose account:","cannot be fully trusted",["is always objective","uses third person","contains no opinions"],"The reader must question the narrator's credibility."),
+ Q("Character",2,"A foil is a character who:","contrasts with another to highlight qualities",["narrates the story","is always the antagonist","never speaks"],"Foils emphasize traits by contrast."),
+ Q("Poetry",2,"Enjambment is:","the continuation of a sentence beyond a line break",["rhyme within a line","repetition of initial sounds","a 14-line poem"],"It creates momentum between lines."),
+ Q("Genre",2,"A bildungsroman is a novel that:","follows a character's growth from youth to maturity",["is written in verse","is set in the future","tells a murder mystery"],"Coming-of-age stories trace moral and psychological development.")];
+
+// ===================== SUBJECT CONFIG =====================
+const BUILTIN=[];let SUBJECTS=[];
+const addSub=o=>BUILTIN.push(o);
+const hs=(id,name,group,bank,n,mins,equiv,topics)=>addSub({id,name,group,kind:"HS",ap:false,scale:"0–100%",sections:[{name:"Course Practice",bank,n,mins,equiv,topics}]});
+const ap=(id,name,group,bank,n,mins,frq,equiv,topics)=>addSub({id,name,group,kind:"AP",ap:true,scale:"1–5 (MC estimate)",sections:[{name:"Multiple Choice",bank,n,mins,equiv,topics}],frq});
+addSub({id:"SAT",name:"Digital SAT",group:"Standardized tests",kind:"SAT",ap:false,scale:"200–800 per section",sections:[
+ {name:"Reading & Writing",bank:"SATRW",n:54,mins:64,mods:2,topics:"Craft & Structure, Information & Ideas, Standard English Conventions, Expression of Ideas (2 adaptive modules)",equiv:"ACT English (grammar/rhetoric) + ACT Reading (comprehension) + ACT Science (chart/data interpretation)"},
+ {name:"Math",bank:"SATM",n:44,mins:70,mods:2,topics:"Algebra, Advanced Math, Problem-Solving & Data Analysis, Geometry & Trigonometry (2 adaptive modules)",equiv:"ACT Mathematics (shares ~80% core algebra, functions, geometry, and trig concepts)"}]});
+addSub({id:"ACT",name:"ACT",group:"Standardized tests",kind:"ACT",ap:false,scale:"1–36 per section",sections:[
+ {name:"English",bank:"ACTE",n:50,mins:35,topics:"Punctuation, Subject-Verb Agreement, Parallel Structure, Verb Tense, Modifiers, Conciseness & Organization",equiv:"SAT Reading & Writing (Standard English Conventions & Expression of Ideas)"},
+ {name:"Math",bank:"ACTM",n:45,mins:50,topics:"Algebra, Functions, Coordinate & Plane Geometry, Trigonometry, Logarithms, Matrices, Probability & Statistics",equiv:"SAT Math (same algebra/geometry/trig core, plus logarithms and matrices)"},
+ {name:"Reading",bank:"ACTR",n:36,mins:40,topics:"Literary Narrative, Social Science, Humanities, Natural Science, Inference & Vocabulary in Context",equiv:"SAT Reading & Writing (Information & Ideas and Craft & Structure)"},
+ {name:"Science",bank:"ACTS",n:40,mins:40,topics:"Data Representation, Research Summaries, Conflicting Viewpoints (optional on the enhanced ACT)",equiv:"SAT Reading & Writing (Quantitative Evidence & Command of Evidence)"}]});
+const EQ_ALG="SAT Math – Algebra & Problem-Solving/Data; ACT Math – Pre-Algebra & Elementary Algebra";
+hs("ALG1","Algebra 1","Math","ALG1",30,45,EQ_ALG,"Linear equations & inequalities, systems, functions, quadratics, exponents, data");
+hs("GEOM","Geometry","Math","GEO",30,45,"SAT Math – Geometry & Trigonometry; ACT Math – Plane & Coordinate Geometry, Trigonometry","Right triangles, similarity, circles, solids, transformations, coordinate geometry");
+hs("ALG2","Algebra 2","Math","ALG2",30,45,"SAT Math – Advanced Math; ACT Math – Intermediate Algebra & Functions","Quadratics, polynomials, exponentials & logs, complex numbers, sequences");
+hs("MATH1","Integrated Math 1","Math",["ALG1","GEO"],30,45,EQ_ALG,"Linear & exponential models, systems, geometry basics, data");
+hs("MATH2","Integrated Math 2","Math",["GEO","ALG2"],30,45,"SAT Math – Geometry/Trig + Advanced Math; ACT Math – Geometry & Intermediate Algebra","Quadratics, similarity, trigonometry, circles, probability");
+hs("MATH3","Integrated Math 3","Math",["ALG2","STAT"],30,45,"SAT Math – Advanced Math + Data Analysis; ACT Math – Intermediate Algebra, Functions, Statistics","Polynomials, rational & exponential functions, logs, statistics");
+hs("PRE","Precalculus","Math","PRE",30,45,"ACT Math – Trigonometry, Functions, Matrices; SAT Math – Advanced Math","Trigonometry, logs, sequences, matrices, intro limits");
+ap("APPRE","AP Precalculus","Math","PRE",40,80,["4 free-response questions (90 min)"],"ACT Math – Trigonometry & Functions; SAT Math – Advanced Math","Polynomial & rational, exponential & log, trigonometric functions");
+ap("CALCAB","AP Calculus AB","Math","CALC",45,105,["6 free-response questions (90 min)"],"Beyond SAT/ACT Math; builds on ACT pre-calculus topics","Limits, derivatives, integrals, applications");
+ap("CALCBC","AP Calculus BC","Math","CALC",45,105,["6 free-response questions (90 min)"],"Beyond SAT/ACT Math; extends AB with series, parametric & polar","AB topics + series, parametric/polar (BC extras not fully covered)");
+ap("APSTAT","AP Statistics","Math","STAT",40,90,["6 free-response questions (90 min)"],"SAT Math – Problem-Solving & Data; ACT Math – Probability & Statistics","Exploring data, sampling & experiments, probability, inference");
+const EQ_SCI="ACT Science (data representation, research summaries); SAT R&W – Command of Evidence (quantitative)";
+hs("EARTH","Earth Science","Science","EARTH",30,40,EQ_SCI,"Plate tectonics, rock cycle, weather & climate, astronomy, geologic time");
+hs("BIO","Biology","Science","BIO",30,40,EQ_SCI,"Cells, genetics, evolution, ecology, homeostasis");
+hs("CHEM","Chemistry","Science","CHEM",30,40,EQ_SCI+"; SAT Math – ratios & unit conversion","Atomic structure, bonding, reactions, gases, solutions, acids & bases");
+hs("PHYS","Physics","Science","PHYS",30,40,EQ_SCI+"; ACT Math – algebra in context","Motion, forces, energy, waves, circuits");
+hs("ENVS","Environmental Science","Science","ENV",30,40,EQ_SCI,"Ecosystems, populations, pollution, energy, climate");
+ap("APBIO","AP Biology","Science",["BIO"],60,90,["6 free-response questions (90 min)"],EQ_SCI,"Biochemistry, cells, genetics, evolution, ecology (shared with Biology bank)");
+ap("APCHEM","AP Chemistry","Science",["CHEM"],60,90,["7 free-response questions (105 min)"],EQ_SCI,"Structure, bonding, reactions, kinetics, equilibrium (shared with Chemistry bank)");
+ap("APPHYS","AP Physics 1","Science",["PHYS"],50,90,["5 free-response questions (90 min)"],EQ_SCI+"; ACT Math – algebra","Kinematics, forces, energy, momentum, circuits (shared with Physics bank)");
+ap("APENV","AP Environmental Science","Science",["ENV"],80,90,["3 free-response questions (70 min)"],EQ_SCI,"Ecosystems, populations, pollution, energy, global change");
+const EQ_SS="SAT R&W and ACT Reading – Social Science & Humanities passages; evidence & inference skills";
+hs("WORLD","World History","Social studies","WORLD",30,40,EQ_SS,"Trade, empires, revolutions, industrialization, 20th-century conflict");
+ap("APWORLD","AP World History: Modern","Social studies","WORLD",55,55,["3 short-answer (40 min)","1 document-based + 1 long essay (100 min)"],EQ_SS,"Trade networks, empires, revolutions, industrialization, global conflict");
+hs("USH","U.S. History","Social studies","USH",30,40,EQ_SS,"Founding, expansion, Civil War, Reconstruction, 20th century");
+ap("APUSH","AP U.S. History","Social studies","USH",55,55,["3 short-answer (40 min)","1 document-based + 1 long essay (100 min)"],EQ_SS,"Colonial era to the present");
+hs("GOV","Civics / Government","Social studies","GOV",30,40,EQ_SS,"Constitution, federalism, civil liberties, Congress, courts");
+ap("APGOV","AP U.S. Government","Social studies","GOV",55,80,["4 free-response (100 min)"],EQ_SS,"Foundations, branches, civil rights & liberties, political participation");
+ap("APMACRO","AP Macroeconomics","Social studies","MACRO",60,70,["3 free-response (60 min)"],EQ_SS+"; SAT Math – percent & rates","GDP, inflation, fiscal & monetary policy, trade");
+ap("APMICRO","AP Microeconomics","Social studies","MICRO",60,70,["3 free-response (60 min)"],EQ_SS+"; SAT Math – percent & rates","Supply & demand, costs, market structures, externalities");
+ap("APPSYCH","AP Psychology","Social studies","PSYCH",100,70,["2 free-response (50 min)"],EQ_SS+"; ACT Science – experimental design","Learning, development, biology, social psychology, research methods");
+hs("ENG","English 9–12","English & language",["ACTE","ACTR","SATRW"],30,40,"SAT Reading & Writing; ACT English + ACT Reading","Grammar & conventions, reading comprehension, rhetoric, vocabulary in context");
+ap("APLANG","AP English Language","English & language",["LANG","ACTR","SATRW"],45,60,["3 free-response essays (135 min)"],"SAT R&W – Craft & Structure, Expression of Ideas; ACT Reading","Rhetorical analysis, argument, style");
+ap("APLIT","AP English Literature","English & language",["LIT","ACTR","SATRW"],55,60,["3 free-response essays (120 min)"],"SAT R&W – Craft & Structure; ACT Reading – Literary Narrative","Fiction, poetry, devices, interpretation");
+hs("CS","Computer Science (Intro)","Computer science","CS",30,40,"SAT Math – Problem-Solving & logic; no direct ACT counterpart","Binary, algorithms, logic, programming, networks");
+ap("APCSP","AP Computer Science Principles","Computer science","CS",70,120,["Create performance task (done in class)"],"SAT Math – Problem-Solving & logic; no direct ACT counterpart","Data, algorithms, programming, the internet, impact of computing");
+function rebuildSubjects(){SUBJECTS=BUILTIN.concat(CSUBS.map(c=>({id:c.id,name:c.name,group:"My courses",kind:"HS",ap:false,custom:true,scale:"0–100%",sections:[{name:"Course Practice",bank:[],n:30,mins:45,equiv:"Custom course — no built-in cross-exam mapping",topics:"Questions you import: past EOCs, district assessments, class quizzes."}]})));}
+
+// ===================== REFERENCE SHEETS =====================
+const REF={
+  math:["Math & SAT/ACT Reference", [
+    ["Linear & Slopes", "Slope: m = (y₂ - y₁) / (x₂ - x₁) | Equation: y = mx + b"],
+    ["Quadratics", "Standard: ax² + bx + c = 0 | Vertex Form: y = a(x-h)² + k | Quadratic Formula: x = (-b ± √(b² - 4ac)) / 2a"],
+    ["Geometry & Circles", "Pythagorean Theorem: a² + b² = c² | Circle: (x - h)² + (y - k)² = r² | Area of Circle: A = πr² | Circumference: C = 2πr"],
+    ["Trigonometry", "SOH CAH TOA: sin(θ) = opp/hyp, cos(θ) = adj/hyp, tan(θ) = opp/adj | Radians: π rad = 180°"],
+    ["Polygon Angles", "Sum of interior angles = (n - 2) × 180°"]
+  ]],
+  calc:["Calculus Reference", [
+    ["Power Rule", "d/dx [xⁿ] = n·xⁿ⁻¹"],
+    ["Product & Quotient", "(fg)' = f'g + fg' | (f/g)' = (f'g - fg') / g²"],
+    ["Chain Rule", "d/dx [f(g(x))] = f'(g(x)) · g'(x)"],
+    ["Integration (FTC)", "∫ xⁿ dx = (xⁿ⁺¹)/(n + 1) + C | ∫ₐᵇ f'(x) dx = f(b) - f(a)"]
+  ]],
+  stat:["Statistics Reference", [
+    ["Z-Score", "z = (x - μ) / σ"],
+    ["Binomial Distribution", "Mean: μ = np | Standard Deviation: σ = √(np(1 - p))"],
+    ["Margin of Error", "ME = z* · (σ / √n)"]
+  ]],
+  chem:["Chemistry Reference", [
+    ["Moles & Molarity", "Moles (n) = mass / molar mass | Molarity (M) = moles / liters of solution"],
+    ["Gas Laws", "Boyle's Law: P₁V₁ = P₂V₂ | Ideal Gas Law: PV = nRT"],
+    ["Acids & Bases", "pH = -log[H⁺] | pH + pOH = 14"]
+  ]],
+  phys:["Physics Reference", [
+    ["Kinematics", "v = v₀ + at | Δx = v₀t + ½at² | v² = v₀² + 2aΔx"],
+    ["Forces & Work", "Newton's 2nd Law: F = ma | Work: W = Fd · cos(θ) | Kinetic Energy: KE = ½mv² | Potential Energy: PE = mgh"],
+    ["Circuits & Waves", "Ohm's Law: V = IR | Wave Speed: v = fλ"]
+  ]],
+  history:["U.S. History Quick Reference", [
+    ["Reagan & 80s", "Reaganomics, End of Cold War / INF Treaty (1987), Iran-Contra Affair."],
+    ["Bush & 90s", "Fall of Berlin Wall (1989), USSR Collapse (1991), Gulf War (Operation Desert Storm)."],
+    ["Clinton Era", "NAFTA (1994), 1990s tech economic boom, impeachment trial."]
+  ]],
+  none:["General Reference", [
+    ["Note", "Select a specific course or standardized test section to view tailored formulas."]
+  ]]
+};
+
+function refKey(sub){
+  const b0 = sub.sections[0].bank, b = Array.isArray(b0) ? b0[0] : b0;
+  if(["SATM","ACTM","ALG1","GEO","ALG2","PRE"].includes(b)) return "math";
+  if(b === "CALC") return "calc";
+  if(b === "STAT") return "stat";
+  if(b === "CHEM") return "chem";
+  if(b === "PHYS") return "phys";
+  if(["USH","WORLD","GOV","APUSH","APWORLD"].includes(sub.id) || ["USH","WORLD","GOV"].includes(b)) return "history";
+  return "none";
+}
+
+// ===================== STORAGE / AUTH =====================
+function loadDB(){try{return JSON.parse(localStorage.getItem(DB_KEY))||{};}catch(e){return{};}}
+function saveDB(){try{localStorage.setItem(DB_KEY,JSON.stringify(DB));return true;}catch(e){return false;}}
+function loadJ(k){try{const v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:[];}catch(e){return[];}}
+function loadExamStore(){EXAMS=loadJ(EXAMS_KEY).filter(e=>e&&Array.isArray(e.qs)&&e.id).map(e=>Object.assign({levels:[],mins:0,section:"",type:"Other"},e));CSUBS=loadJ(CSUB_KEY).filter(c=>c&&c.id&&c.name);}
+function saveExams(){try{localStorage.setItem(EXAMS_KEY,JSON.stringify(EXAMS));localStorage.setItem(CSUB_KEY,JSON.stringify(CSUBS));return true;}catch(e){return false;}}
+const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const dstr=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const today=()=>dstr(new Date());
+async function hashPw(u,p){const data="prep-salt:"+u+"::"+p;if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(data));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");}let h=5381;for(const ch of data)h=((h<<5)+h+ch.charCodeAt(0))|0;return"f"+h;}
+function newUser(pw,role){return{pw,role,history:[],mistakes:[],skills:{},daily:{},streak:{last:"",n:0},goal:20,saved:null};}
+function showView(id){["view-login","view-setup","view-teacher","view-test","view-module","view-finish"].forEach(v=>$(v).classList.toggle("hidden",v!==id));window.scrollTo(0,0);}
+function loadSettings(){try{Object.assign(settings,JSON.parse(localStorage.getItem(SET_KEY))||{});}catch(e){}applySettings();}
+function applySettings(){document.body.classList.toggle("dark",!!settings.dark);document.documentElement.style.setProperty("--fs",settings.font||1);}
+function saveSettings(){settings.dark=$("s-dark").checked;settings.font=parseFloat($("s-font").value);settings.hide=$("s-hide").checked;
+ if(U){U.goal=Math.max(1,parseInt($("s-goal").value)||20);saveDB();}
+ try{localStorage.setItem(SET_KEY,JSON.stringify(settings));}catch(e){}applySettings();if(S)paintTimer();if(U&&!$("view-setup").classList.contains("hidden")){paintStreak();drawProgress();}}
+function openModal(id){if(id==="settings-modal"){$("s-dark").checked=!!settings.dark;$("s-font").value=String(settings.font||1);$("s-hide").checked=!!settings.hide;$("s-goal").value=U?U.goal:20;}
+ if(id==="calc-modal"){$("calc-in").value="";$("calc-out").textContent="";}$(id).classList.remove("hidden");const f=$(id).querySelector("input,button");if(f)f.focus();}
+function closeModal(id){$(id).classList.add("hidden");}
+
+// Simple local/demo account access. Both buttons let the user continue.
+function safeSessionSet(key, value){ try { sessionStorage.setItem(key, value); } catch(e) {} }
+function handleAuthFromButton(action) {
+  // Always proceed to the setup screen. Local account storage is best-effort;
+  // it must never prevent the user from entering the app.
+  try {
+    const raw = ($("u-in").value || "").trim();
+    const u = raw || "Guest";
+    const role = $("role-in") ? ($("role-in").value || "student") : "student";
+    try { DB = loadDB(); } catch (e) { DB = {}; }
+    if (!DB || typeof DB !== "object" || Array.isArray(DB)) DB = {};
+    if (!DB[u] || typeof DB[u] !== "object" || Array.isArray(DB[u])) {
+      DB[u] = newUser("", role);
+    }
+    DB[u] = normalizeUser(DB[u]);
+    UN = u;
+    U = DB[u];
+    try { saveDB(); } catch (e) {}
+    try { sessionStorage.setItem(USER_KEY, u); } catch (e) {}
+    $("login-err").classList.add("hidden");
+    $("login-msg").classList.add("hidden");
+    showSetup();
+  } catch (e) {
+    console.error("Could not initialize account; opening Prep Engine anyway:", e);
+    // Last-resort route: make the next screen visible even if profile setup fails.
+    UN = ($("u-in").value || "").trim() || "Guest";
+    U = newUser("", "student");
+    DB = {};
+    try { showView("view-setup"); } catch (ignored) {
+      $("view-login").classList.add("hidden");
+      $("view-setup").classList.remove("hidden");
+    }
+  }
+}
+
+$("auth-form").addEventListener("submit", e => {
+  e.preventDefault();
+  handleAuthFromButton("continue");
+});
+
+function normalizeUser(user){
+  if(!user || typeof user !== "object" || Array.isArray(user)) user = {};
+  if(!Array.isArray(user.history)) user.history=[];
+  if(!Array.isArray(user.mistakes)) user.mistakes=[];
+  if(!user.skills || typeof user.skills !== "object") user.skills={};
+  if(!user.daily || typeof user.daily !== "object") user.daily={};
+  if(!user.streak || typeof user.streak !== "object") user.streak={last:"",n:0};
+  if(typeof user.goal !== "number" || !Number.isFinite(user.goal) || user.goal < 1) user.goal=20;
+  if(!has(user,"saved")) user.saved=null;
+  if(!user.role) user.role="student";
+  return user;
+}
+
+async function handleAuth(action) {
+  const raw = ($("u-in").value || "").trim();
+  // A username is optional; blank entries get a reusable Guest profile.
+  const u = raw || "Guest";
+  const p = $("p-in").value || "";
+  const err = t => {
+    $("login-err").textContent = t;
+    $("login-err").classList.remove("hidden");
+    $("login-msg").classList.add("hidden");
+  };
+  $("login-err").classList.add("hidden");
+  $("login-msg").classList.add("hidden");
+
+  if (u.length > 30) return err("Please use a username with 30 characters or fewer.");
+  if (BLOCKED.includes(u)) return err("Please choose a different username.");
+
+  DB = loadDB();
+  if (!DB || typeof DB !== "object" || Array.isArray(DB)) DB = {};
+
+  // Existing username: open it. New username: create it. Password is not required.
+  if (!has(DB, u) || !DB[u] || typeof DB[u] !== "object") {
+    DB[u] = newUser(await hashPw(u, p), $("role-in").value || "student");
+  }
+  DB[u] = normalizeUser(DB[u]);
+  // Storage can be blocked in private/file contexts; don't prevent entry if so.
+  saveDB();
+  UN = u; U = DB[u];
+  safeSessionSet(USER_KEY, u);
+  showSetup();
+}
+
+function enter(u){
+  UN=u; DB=loadDB();
+  if(!DB || typeof DB !== "object" || Array.isArray(DB)) DB={};
+  if(!DB[u] || typeof DB[u] !== "object") DB[u]=newUser("", "student");
+  DB[u]=normalizeUser(DB[u]); U=DB[u];
+  showSetup();
+}
+
+function logout(msg){
+  try { sessionStorage.removeItem(USER_KEY); } catch(e) {}
+  UN=null; U=null; S=null;
+  if(msg){
+    $("login-msg").textContent=msg;
+    $("login-msg").classList.remove("hidden");
+  }
+  showView("view-login");
+}
+
+const curSub=()=>SUBJECTS.find(s=>s.id===$("subject").value)||SUBJECTS[0];
+const curSec=()=>curSub().sections[+$("section").value||0]||curSub().sections[0];
+let setupReady=false;
+function buildSubjectSelect(keep){let g="",h="";SUBJECTS.forEach(s=>{if(s.group!==g){if(g)h+="</optgroup>";h+=`<optgroup label="${esc(s.group)}">`;g=s.group;}h+=`<option value="${esc(s.id)}">${esc(s.name)}</option>`;});
+ $("subject").innerHTML=h+"</optgroup>";if(keep&&SUBJECTS.some(s=>s.id===keep))$("subject").value=keep;}
+function showSetup(){
+  // Reveal the next screen first so an optional widget error cannot trap the user on login.
+  showView("view-setup");
+  try { stopTimer(); } catch(e) {}
+  S=null;
+  try { closeAll(); } catch(e) {}
+  try { $("who").textContent=UN||"Guest"; } catch(e) {}
+  try { $("t-btn").classList.toggle("hidden",!U||U.role!=="teacher"); } catch(e) {}
+  try {
+    if(!setupReady){ buildSubjectSelect(); setupReady=true; onSubject(); }
+    else { onSection(); }
+  } catch(e) { console.error("Setup screen loaded; some setup controls could not initialize:",e); }
+  try { paintStreak(); } catch(e) {}
+  try { paintResume(); } catch(e) {}
+  try { paintMist(); } catch(e) {}
+  try { paintHist(); } catch(e) {}
+  showView("view-setup");
+}
+function paintStreak(){const t=today(),y=new Date();y.setDate(y.getDate()-1);const n=(U.streak.last===t||U.streak.last===dstr(y))?U.streak.n:0,done=U.daily[t]||0;
+ $("streak").textContent=`🔥 ${n}-day streak · Today: ${done} / ${U.goal} questions`;$("goalfill").style.width=Math.min(100,done/U.goal*100)+"%";}
+function paintResume(){const s=U.saved,b=$("resume");if(!s||!s.qs){b.classList.add("hidden");return;}const sub=SUBJECTS.find(x=>x.id===s.subId);if(!sub){U.saved=null;saveDB();b.classList.add("hidden");return;}
+ const ans=Object.keys(s.answers||{}).length;$("resume-d").innerHTML=`<strong>${esc(s.title||sub.name)}</strong><br>Question ${s.idx+1} of ${s.qs.length} (${ans} answered)${s.timed?`<br>Time left: ${Math.floor(s.timeLeft/60)}m ${s.timeLeft%60}s`:""}`;b.classList.remove("hidden");}
+function paintMist(){const b=$("mist"),n=U.mistakes.length;if(!n){b.classList.add("hidden");return;}b.innerHTML=`📓 <strong>Mistake notebook:</strong> ${n} saved question${n>1?"s":""}. <button type="button" class="sm amber" style="margin-left:8px" onclick="startMistakes()">Practice them</button>`;b.classList.remove("hidden");}
+function paintHist(){const h=U.history.slice(-5).reverse(),b=$("hist");if(!h.length){b.classList.add("hidden");return;}$("hist-l").innerHTML=h.map(x=>`<li>${esc(x.date)} · ${esc(x.subName)} ${esc(x.examName||x.sec)} (${esc(x.mode)}): <strong>${x.correct}/${x.total}</strong>${x.label?" → "+esc(x.label):""}</li>`).join("");b.classList.remove("hidden");}
+function syncTarget(force){const sub=curSub(),isEx=$("source").value==="exam",[lo,hi]=isEx?[0,100]:tRange(sub);
+ $("target-l").textContent=isEx?"Target % correct (0–100):":`Target score (${lo}–${hi}):`;if(force||!targetTouched)$("target").value=isEx?70:tDef(sub);}
+function onSubject(){const s=curSub();$("section").innerHTML=s.sections.map((x,i)=>`<option value="${i}">${esc(x.name)} (${x.n} Qs / ${x.mins}m)</option>`).join("");
+ const hasBuiltin=entriesOf(s,s.sections[0],"practice").length>0;$("source").value=hasBuiltin?"practice":"exam";targetTouched=false;syncTarget(true);onSection();}
+function onSource(){targetTouched=false;syncTarget(true);onSection();}
+function onSection(){
+ const sub=curSub(),sec=curSec(),m=$("source").value,isEx=m==="exam";
+ $("exam-wrap").classList.toggle("hidden",!isEx);$("order-wrap").classList.toggle("hidden",!isEx);
+ const list=examsFor(sub,sec),prev=$("examsel").value;
+ $("examsel").innerHTML=list.length?(list.length>1?`<option value="__all">All ${list.length} exam sets for this subject</option>`:"")+list.map(x=>`<option value="${esc(x.id)}">${esc(x.name)} (${x.qs.length} Qs)</option>`).join(""):`<option value="">None yet — use “Manage exam sets”</option>`;
+ if(prev&&[...$("examsel").options].some(o=>o.value===prev))$("examsel").value=prev;
+ const exId=$("examsel").value,ents=entriesOf(sub,sec,m,exId);
+ const skills=[...new Set(ents.map(e=>e.skill))].sort();$("skill").innerHTML=skills.map(k=>`<option>${esc(k)}</option>`).join("");$("skill-wrap").classList.toggle("hidden",$("length").value!=="skill");
+ $("length").options[0].text=isEx?"Entire exam set":"Full section (official format)";
+ let info;
+ if(isEx){const sel=examSel(sub,sec,exId),n=sel.reduce((a,x)=>a+x.qs.length,0),one=sel.length===1?sel[0]:null,mins=one&&one.mins?one.mins:Math.max(10,Math.round(n*1.5));
+  const sk=[...new Set(sel.flatMap(x=>x.qs.map(q=>q.skill)))].slice(0,14);
+  info=n?`<strong>${esc(sub.name)} — ${esc(one?one.name:"all exam sets")}</strong><br><strong>Questions:</strong> ${n} &nbsp;|&nbsp; <strong>Time:</strong> ${mins} min${one&&one.mins?"":" (estimated)"} &nbsp;|&nbsp; <strong>Scoring:</strong> % correct${one&&one.levels.length?" + achievement levels":""}<br><strong>Skills / standards:</strong> ${esc(sk.join(", ")||"—")}<br><span class="tag">${esc(one?one.type:"Exam sets")}</span><span class="tag">⇄ ${esc(sec.equiv)}</span>`:`No exam sets for <strong>${esc(sub.name)}</strong> yet. Click “Manage exam sets” to import past EOC, district or teacher-made questions.`;}
+ else{const cap=capacity(ents,sub),short=ents.length&&cap<sec.n;
+  info=`<strong>${esc(sub.name)} — ${esc(sec.name)}</strong><br><strong>Questions:</strong> ${sec.n} &nbsp;|&nbsp; <strong>Time:</strong> ${sec.mins} min &nbsp;|&nbsp; <strong>Scale:</strong> ${esc(sub.scale)}${sec.mods?` &nbsp;|&nbsp; <strong>${sec.mods} adaptive modules</strong>`:""}<br><strong>Topics:</strong> ${esc(sec.topics)}<br><span class="tag">⇄ ${esc(sec.equiv)}</span>`;
+  if(!ents.length)info+=`<br><em style="color:var(--warn)">This course has no built-in questions. Choose “Exam set” as the question source and import yours.</em>`;
+  else if(short)info+=`<br><em style="color:var(--warn)">The question bank holds about ${cap} questions for this section, so a full-length run will be shorter than ${sec.n}. Import more with “Manage exam sets”.</em>`;}
+ $("info").innerHTML=info;
+ let rows="";sub.sections.forEach((x,i)=>{rows+=`<tr class="${!isEx&&i===(+$("section").value||0)?"sel":""}"><td>${esc(x.name)}</td><td>${x.n} Qs / ${x.mins}m</td><td>${esc(x.equiv)}</td></tr>`;});
+ EXAMS.filter(e=>e.subId===sub.id).forEach(e=>{rows+=`<tr class="${isEx&&(exId===e.id||exId==="__all")?"sel":""}"><td>📚 ${esc(e.name)}${e.section?` <small>(${esc(e.section)})</small>`:""}</td><td>${e.qs.length} Qs / ${e.mins?e.mins+"m":"untimed est."}</td><td>${esc(e.type)} — imported set</td></tr>`;});
+ (sub.frq||[]).forEach(f=>{rows+=`<tr class="frq"><td>Free response</td><td>${esc(f)}</td><td>Not scored here — practice with your teacher or College Board past papers</td></tr>`;});
+ $("cmp").innerHTML=rows;$("cmp-note").textContent=sub.ap?"Scores estimate the multiple-choice section only; the real AP score also uses free response. Check College Board for the current exam format.":sub.kind==="HS"?"Course practice scores are percentages, not official grades.":"Section scores are estimates from approximate conversion tables; real tests vary by form.";
+ updateEst();drawProgress();}
+function updateEst(){const sub=curSub(),box=$("est");let t="";
+ const last=(id,sec)=>{const h=U.history.filter(x=>x.subId===id&&x.sec===sec&&x.mode==="full"&&x.score!=null);return h.length?h[h.length-1].score:null;};
+ if(sub.id==="SAT"){const a=last("SAT","Reading & Writing"),b=last("SAT","Math");if(a!=null&&b!=null)t=`Estimated total SAT: <strong>${a+b}</strong> / 1600 (R&W ${a} + Math ${b}, your latest full-length sections)`;}
+ if(sub.id==="ACT"){const v=["English","Math","Reading","Science"].map(n=>last("ACT",n));if(v[0]!=null&&v[1]!=null&&v[2]!=null){const got=v.filter(x=>x!=null);t=`Estimated ACT composite: <strong>${Math.round(got.reduce((a,b)=>a+b,0)/got.length)}</strong> (average of ${got.length} section${got.length>1?"s":""}; Science is optional on the enhanced ACT)`;}}
+ box.innerHTML=t;box.classList.toggle("hidden",!t);}
+function drawProgress(){const c=$("chart"),x=c.getContext("2d"),sub=curSub(),sec=curSec(),isEx=$("source").value==="exam",exId=$("examsel").value;x.clearRect(0,0,c.width,c.height);
+ const css=getComputedStyle(document.body),ink=css.getPropertyValue("--ink").trim()||"#111",ac=css.getPropertyValue("--accent").trim()||"#2563eb",gr=css.getPropertyValue("--grid").trim()||"#ccc";
+ const H=U.history.filter(h=>h.subId===sub.id&&h.score!=null&&(isEx?(h.mode==="exam"&&(!exId||exId==="__all"||h.examId===exId)):(h.sec===sec.name&&h.mode==="full"))).slice(-12);
+ $("chart-sub").textContent=isEx?"(% correct on full exam-set attempts)":"(full-length attempts of this section)";
+ x.font="12px Arial";x.fillStyle=ink;
+ if(!H.length){x.fillText(isEx?"Complete a full exam-set run to see your progress here.":"Complete a full-length section to see your progress here.",20,110);return;}$ha=[];
+ const[lo,hi]=isEx?[0,100]:tRange(sub),L=45,R=15,T=15,B=28,w=c.width-L-R,h=c.height-T-B,X=i=>L+(H.length===1?w/2:i*w/(H.length-1)),Y=v=>T+h-(v-lo)/((hi-lo)||1)*h;
+ x.strokeStyle=gr;for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;x.beginPath();x.moveTo(L,Y(v));x.lineTo(L+w,Y(v));x.stroke();x.fillStyle=ink;x.fillText(String(Math.round(v)),5,Y(v)+4);}
+ x.strokeStyle=ac;x.lineWidth=2;x.beginPath();H.forEach((p,i)=>{i?x.lineTo(X(i),Y(p.score)):x.moveTo(X(i),Y(p.score));});x.stroke();
+ H.forEach((p,i)=>{x.fillStyle=ac;x.beginPath();x.arc(X(i),Y(p.score),4,0,7);x.fill();x.fillStyle=ink;x.fillText(String(p.score),X(i)-8,Y(p.score)-8);x.fillText(p.date.slice(5),X(i)-14,c.height-8);});}
+$("setup-form").addEventListener("submit",e=>{e.preventDefault();const sub=curSub(),secIdx=+$("section").value||0,mode=$("length").value,src=$("source").value;
+ const[lo,hi]=src==="exam"?[0,100]:tRange(sub);let tg=parseInt($("target").value,10);if(!(tg>=lo&&tg<=hi))tg=src==="exam"?70:tDef(sub);
+ startSession({subId:sub.id,secIdx,mode,skill:mode==="skill"?$("skill").value:null,timed:$("timing").value==="timed",instant:$("feedback").value==="instant",target:tg,src,examId:$("examsel").value,order:$("order").value});});
+function lmsg(t){const m=$("launch-msg");m.textContent=t;m.classList.remove("hidden");}
+function discardSaved(){if(confirm("Discard your saved session?")){U.saved=null;saveDB();paintResume();}}
+
+// ===================== TEST RUNNER =====================
+function startSession(cfg){
+ const sub=SUBJECTS.find(s=>s.id===cfg.subId),sec=sub.sections[cfg.secIdx];$("launch-msg").classList.add("hidden");
+ const src=cfg.src||"practice";let qs,count,secs,mods=1,title,examName="",levels=[];
+ if(src==="exam"){
+  const list=examSel(sub,sec,cfg.examId);if(!list.length)return lmsg("Pick an exam set first (use “Manage exam sets” to import one).");
+  qs=buildExam(sub,sec,cfg.mode==="full"?1e9:10,cfg);if(!qs.length)return lmsg("That exam set has no questions for this selection.");
+  const one=list.length===1?list[0]:null,perQ=one&&one.mins?one.mins*60/Math.max(1,one.qs.length):90;
+  count=qs.length;secs=cfg.mode==="full"?Math.round(count*perQ):Math.max(300,Math.round(count*perQ));
+  examName=one?one.name:`All ${sub.name} exam sets`;levels=one?one.levels:[];title=`${sub.name} — ${examName}${cfg.mode==="skill"?" ("+cfg.skill+")":""}`;}
+ else{
+  count=sec.n;secs=sec.mins*60;
+  if(cfg.mode==="full"&&sec.mods===2){mods=2;count=Math.round(sec.n/2);secs=Math.round(sec.mins*30);}
+  else if(cfg.mode!=="full"){count=10;secs=Math.max(300,Math.round(10*sec.mins*60/sec.n));}
+  qs=build(sub,sec,count,{skill:cfg.mode==="skill"?cfg.skill:null,src});
+  if(!qs.length)return lmsg("No questions are available for that choice. For a custom course, switch the source to “Exam set”.");
+  title=`${sub.name} — ${sec.name}${cfg.mode==="skill"?" ("+cfg.skill+")":""}${src==="mixed"?" (mixed)":""}`;}
+ S=Object.assign({},cfg,{src,examName,levels,qs,answers:{},flags:{},elim:{},checked:{},idx:0,start:0,end:qs.length,mi:0,mods,modSecs:secs,timeLeft:secs,paused:false,route:"",want:count,title});
+ if(src!=="exam"&&qs.length<count*mods)S.short=true;beginView();}
+function startMistakes(){const list=U.mistakes.slice(0,20);if(!list.length)return;const sub=SUBJECTS.find(s=>s.id===(LAST&&LAST.subId))||SUBJECTS[0];
+ S={subId:sub.id,secIdx:0,mode:"mistakes",skill:null,timed:false,instant:true,target:0,src:"practice",examId:"",examName:"",levels:[],qs:JSON.parse(JSON.stringify(list)),answers:{},flags:{},elim:{},checked:{},idx:0,start:0,end:list.length,mi:0,mods:1,modSecs:0,timeLeft:0,paused:false,route:"",want:list.length,title:"Mistake notebook"};beginView();}
+function resumeSaved(){S=U.saved;if(!S)return;S.paused=false;beginView();}
+function beginView(){const sub=SUBJECTS.find(s=>s.id===S.subId),sec=sub.sections[S.secIdx];closeAll();
+ $("t-title").textContent=S.title;$("t-eq").textContent=sec.equiv;$("t-scale").textContent=S.src==="exam"?"% correct":sub.scale;$("warn").classList.add("hidden");$("pause").style.display="none";$("pause-b").textContent="⏸ Pause";
+ $("t-mod").textContent=S.mods>1?`Module ${S.mi+1} of ${S.mods}`:S.src==="exam"?"Exam set":S.mode==="full"?"Full section":S.mode==="mistakes"?"Practice":"Practice set";
+ render();showView("view-test");startTimer();persist();}
+function persist(){if(!U||!S)return;U.saved=S;if(!saveDB()){const w=$("warn");w.textContent="Could not save progress (browser storage full or blocked).";w.classList.remove("hidden");}}
+function fmt(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");}
+function paintTimer(){if(!S)return;$("timer").textContent=!S.timed?"Untimed":settings.hide?"⏱ hidden":fmt(S.timeLeft);}
+function startTimer(){stopTimer();if(!S.timed){paintTimer();return;}S.deadline=Date.now()+S.timeLeft*1000;tick();timerId=setInterval(tick,500);}
+function stopTimer(){if(timerId){clearInterval(timerId);timerId=null;}}
+function tick(){if(!S||!S.timed||S.paused)return;S.timeLeft=Math.max(0,Math.ceil((S.deadline-Date.now())/1000));paintTimer();
+ if(S.timeLeft<=300&&!S.w5&&S.timeLeft>60){S.w5=1;warn("5 minutes remaining");}if(S.timeLeft<=60&&!S.w1&&S.timeLeft>0){S.w1=1;warn("1 minute remaining");}
+ if(S.timeLeft<=0){endModule(true);return;}if(S.timeLeft%5===0)persist();}
+function warn(t){const w=$("warn");w.textContent="⏰ "+t;w.classList.remove("hidden");$("live").textContent=t;setTimeout(()=>w.classList.add("hidden"),6000);}
+function toggleTimer(){settings.hide=!settings.hide;try{localStorage.setItem(SET_KEY,JSON.stringify(settings));}catch(e){}paintTimer();}
+function togglePause(){if(!S)return;if(!S.paused){if(S.timed){tick();}S.paused=true;$("pause").style.display="flex";$("pause-b").textContent="▶ Resume";}
+ else{S.paused=false;if(S.timed)S.deadline=Date.now()+S.timeLeft*1000;$("pause").style.display="none";$("pause-b").textContent="⏸ Pause";}persist();}
+function answeredCount(){let n=0;for(let i=S.start;i<S.end;i++)if(S.answers[i]!==undefined&&S.answers[i]!=="")n++;return n;}
+function render(){const q=S.qs[S.idx],n=S.end-S.start,locked=!!S.checked[S.idx],a=S.answers[S.idx],el=S.elim[S.idx]||[];
+ const chip=$("q-src");chip.textContent=q.src||"";chip.classList.toggle("hidden",!q.src);
+ $("q-count").textContent=`Question ${S.idx-S.start+1} of ${n}`;$("q-vis").innerHTML=q.visual;$("q-pass").textContent=q.passage;$("q-text").textContent=q.question;
+ $("t-ans").textContent=`${answeredCount()} / ${n}`;
+ if(q.type==="grid")$("opts").innerHTML=`<label for="grid-in">Type your answer (a number, fraction like 3/4, or decimal):</label><input type="text" id="grid-in" value="${esc(a||"")}" ${locked?"disabled":""} oninput="setGrid(this.value)" autocomplete="off">`;
+ else $("opts").innerHTML=q.options.map(([c,t])=>{let cls="";if(a===c)cls+=" sel";if(el.includes(c))cls+=" elim";if(locked){if(c===q.answer)cls+=" right";else if(a===c)cls+=" wrong";}
+  return `<div class="opt${cls}"><label><input type="radio" name="choice" value="${c}" ${a===c?"checked":""} ${locked?"disabled":""} onchange="pick('${c}')"><span class="ot">(${c}) ${esc(t)}</span></label><button type="button" class="xb" onclick="toggleElim('${c}')" aria-label="Cross out choice ${c}" ${locked?"disabled":""}>✕</button></div>`;}).join("");
+ const fb=$("fb");if(locked){const ok=isCorrect(q,a);fb.innerHTML=`<strong>${ok?"✅ Correct!":"❌ Not quite."}</strong> The answer is <strong>${esc(corrText(q))}</strong>.${q.expl?"<br>💡 "+esc(q.expl):""}`;fb.classList.remove("hidden");}else fb.classList.add("hidden");
+ $("flag-b").textContent=S.flags[S.idx]?"⚑ Marked (click to unmark)":"⚑ Mark for review";
+ $("check-b").classList.toggle("hidden",!(S.instant&&!locked&&a!==undefined&&a!==""));
+ $("prev-b").classList.toggle("hidden",S.idx===S.start);$("next-b").textContent=S.idx===S.end-1?"Review & submit →":"Next →";}
+function pick(c){if(S.checked[S.idx])return;S.answers[S.idx]=c;persist();render();}
+function setGrid(v){if(S.checked[S.idx])return;if(v.trim()==="")delete S.answers[S.idx];else S.answers[S.idx]=v;$("t-ans").textContent=`${answeredCount()} / ${S.end-S.start}`;$("check-b").classList.toggle("hidden",!(S.instant&&v.trim()!==""));persist();}
+function toggleElim(c){const a=S.elim[S.idx]=S.elim[S.idx]||[],i=a.indexOf(c);if(i<0)a.push(c);else a.splice(i,1);render();}
+function toggleFlag(){S.flags[S.idx]=!S.flags[S.idx];persist();render();}
+function checkAnswer(){S.checked[S.idx]=true;persist();render();}
+function nav(d){if(d<0){S.idx=Math.max(S.start,S.idx-1);}else if(S.idx>=S.end-1){openNavigator();return;}else S.idx++;persist();render();}
+function openNavigator(){const n=S.end-S.start;let fl=0;for(let i=S.start;i<S.end;i++)if(S.flags[i])fl++;
+ $("nav-sum").textContent=`${answeredCount()} of ${n} answered · ${fl} marked for review`;
+ $("qg").innerHTML=Array.from({length:n},(_,k)=>{const i=S.start+k,an=S.answers[i]!==undefined&&S.answers[i]!=="";return `<button type="button" class="qb${an?" ans":""}${i===S.idx?" cur":""}" onclick="goTo(${i})" aria-label="Question ${k+1}${an?", answered":""}${S.flags[i]?", marked":""}">${k+1}${S.flags[i]?'<span class="fl">🚩</span>':""}</button>`;}).join("");
+ $("sub-b").textContent=S.mi<S.mods-1?"Submit module & continue":"Submit & finish";openModal("nav-modal");}
+function goTo(i){S.idx=i;closeModal("nav-modal");persist();render();}
+function confirmSubmit(){const un=(S.end-S.start)-answeredCount();if(un>0&&!confirm(`You have ${un} unanswered question${un>1?"s":""}. Submit anyway?`))return;closeModal("nav-modal");endModule(false);}
+function endModule(auto){stopTimer();closeAll();const sub=SUBJECTS.find(s=>s.id===S.subId),sec=sub.sections[S.secIdx];
+ if(S.mi<S.mods-1){let c=0;for(let i=S.start;i<S.end;i++)if(isCorrect(S.qs[i],S.answers[i]))c++;const p=c/(S.end-S.start);S.route=p>=.65?"hard":"easy";
+  const next=build(sub,sec,S.want,{difficulty:S.route,exclude:S.qs.map(q=>q.k),src:S.src});if(!next.length){finish();return;}
+  S.mi++;S.start=S.end;S.qs=S.qs.concat(next);S.end=S.qs.length;S.idx=S.start;S.timeLeft=S.modSecs;S.w5=S.w1=0;persist();
+  $("m-title").textContent=auto?"Time's up for this module":"Module 1 submitted";$("m-text").textContent=`Module 2 is selected based on how you did: this practice module is ${S.route==="hard"?"harder":"easier"}. You get a fresh ${fmt(S.modSecs)} timer. You can't return to module 1.`;showView("view-module");}
+ else finish();}
+function nextModule(){$("t-mod").textContent=`Module ${S.mi+1} of ${S.mods}`;render();showView("view-test");startTimer();}
+function saveExit(out){if(!S)return;if(S.timed&&!S.paused)tick();S.paused=false;persist();stopTimer();S=null;if(out){logout("Progress saved. Sign in to resume.");}else showSetup();}
+
+// ===================== FINISH =====================
+function finish(){stopTimer();closeAll();const sub=SUBJECTS.find(s=>s.id===S.subId),sec=sub.sections[S.secIdx],total=S.qs.length,isEx=S.src==="exam";
+ let correct=0;const skills={};S.qs.forEach((q,i)=>{const ok=isCorrect(q,S.answers[i]);if(ok)correct++;const k=skills[q.skill]=skills[q.skill]||{c:0,t:0};k.t++;if(ok)k.c++;});
+ const full=S.mode==="full"&&!isEx,pct=total?correct*100/total:0,pc=Math.round(pct),sc=full?score(sub,sec,correct,total,S.route):null,lvl=isEx?levelFor(S.levels,pc):null;
+ U.history.push({date:today(),subId:sub.id,subName:sub.name,sec:sec.name,mode:isEx?"exam":S.mode,examId:S.examId||"",examName:S.examName||"",correct,total,
+  score:full?sc.v:(isEx&&S.mode==="full"?pc:null),label:full?sc.label:(isEx?`${pc}%${lvl?" · "+lvl.label:""}`:`${pc}%`)});
+ if(U.history.length>300)U.history.shift();
+ Object.keys(skills).forEach(k=>{const r=U.skills[k]=U.skills[k]||{c:0,t:0};r.c+=skills[k].c;r.t+=skills[k].t;});
+ const keysWrong=[];S.qs.forEach((q,i)=>{if(!isCorrect(q,S.answers[i]))keysWrong.push(q.k);});
+ if(S.mode==="mistakes"){U.mistakes=U.mistakes.filter(m=>keysWrong.includes(m.k)||!S.qs.some(q=>q.k===m.k));}
+ else S.qs.forEach((q,i)=>{if(!isCorrect(q,S.answers[i])&&!U.mistakes.some(m=>m.k===q.k)){U.mistakes.unshift(JSON.parse(JSON.stringify(q)));}});
+ U.mistakes=U.mistakes.slice(0,100);
+ const t=today();U.daily[t]=(U.daily[t]||0)+total;if(U.streak.last!==t){const y=new Date();y.setDate(y.getDate()-1);U.streak.n=U.streak.last===dstr(y)?U.streak.n+1:1;U.streak.last=t;}
+ U.saved=null;saveDB();LAST={qs:S.qs,answers:S.answers,flags:S.flags,subId:S.subId};
+ $("f-title").textContent=`${S.title} complete!`;$("f-stats").innerHTML=`Answered: ${Object.keys(S.answers).length} / ${total} &nbsp;|&nbsp; Correct: ${correct} (${pct.toFixed(1)}%)`;
+ $("f-score").textContent=full?`Estimated section score: ${sc.label}`:isEx?`Score: ${pc}%${lvl?" — "+lvl.label:""}`:"Practice set — no scaled score";
+ let note="";
+ if(isEx)note=S.levels&&S.levels.length?"Percent correct on this exam set. Achievement levels use the cut scores entered when the set was imported; your state or district's official scale may differ.":"Percent correct on this exam set. No achievement levels were entered for it.";
+ else if(!full)note="Scaled scores are shown for full-length sections only.";
+ else if(sub.kind==="SAT")note=`Estimated with an approximate conversion table. The real Digital SAT adapts by module and uses form-specific scoring.${S.mods>1?" Your module 2 was "+(S.route==="hard"?"harder":"easier")+".":""}`;
+ else if(sub.kind==="ACT")note="Estimated with an approximate raw-to-scale table; real ACT conversions vary by form.";
+ else if(sub.ap)note="This estimates the multiple-choice section only. The real AP score combines multiple-choice and free-response results.";
+ else note="Course practice shows a percentage and letter grade for reference only.";
+ if(S.short)note+=` Your question bank supplied ${total} of the ${S.want*S.mods} official questions.`;
+ $("f-note").textContent=note;
+ let gap="";
+ if(isEx){const tg=S.target,nt=needPct(correct,total,tg);
+  gap=pc>=tg?`🎉 <strong>You met your target of ${tg}%!</strong>`:`🎯 <strong>Target ${tg}%</strong> — you need about <strong>${nt} more correct answer${nt===1?"":"s"}</strong> to reach it.`;
+  const nx=(S.levels||[]).find(l=>l.min>pc);if(nx){const nn=needPct(correct,total,nx.min);if(nn!==null)gap+=`<br>Next level — <strong>${esc(nx.label)}</strong> (${nx.min}%): ${nn} more correct.`;}
+  gap+=`<br>Saved ${keysWrong.length} missed question${keysWrong.length==1?"":"s"} to your mistake notebook.`;}
+ else if(full){const tg=S.target,ex=need(sub,sec,correct,total,S.route,tg);gap=sc.v>=tg?`🎉 <strong>You met your target of ${tg}!</strong>`:ex===null?`🎯 Target ${tg} is above what this section can reach on this scale.`:`🎯 <strong>Target ${tg}</strong> — you need about <strong>${ex} more correct answer${ex===1?"":"s"}</strong> to reach it.`;}
+ else gap=`Saved ${keysWrong.length} missed question${keysWrong.length==1?"":"s"} to your mistake notebook.`;
+ $("f-gap").innerHTML=gap;
+ $("f-skills").innerHTML=Object.keys(skills).sort((a,b)=>skills[a].c/skills[a].t-skills[b].c/skills[b].t).map(k=>{const p=Math.round(skills[k].c/skills[k].t*100);return `<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:.85em"><span>${esc(k)}</span><span>${skills[k].c}/${skills[k].t} (${p}%)</span></div><div class="bar"><div style="width:${p}%;background:${p>=70?"var(--good)":p>=50?"var(--warn)":"var(--bad)"}"></div></div></div>`;}).join("");
+ $("retry-b").classList.toggle("hidden",!U.mistakes.length);
+ S=null;renderReview("all");showView("view-finish");}
+function renderReview(f){const L=LAST;if(!L)return;$("review").innerHTML=L.qs.map((q,i)=>{const a=L.answers[i],ok=isCorrect(q,a),fl=!!L.flags[i];if(f==="wrong"&&ok)return"";if(f==="flag"&&!fl)return"";const col=ok?"var(--good)":"var(--bad)";
+ return `<div class="ri" style="border-left:4px solid ${col}"><div style="display:flex;justify-content:space-between;gap:8px;font-weight:bold"><span>Q${i+1}${fl?" 🚩":""} · ${esc(q.skill)}</span><span style="color:${col}">${ok?"Correct":a?"Incorrect":"Unanswered"}</span></div>${q.src?`<div class="tag">${esc(q.src)}</div>`:""}${q.passage?`<div style="white-space:pre-line;margin:6px 0;color:var(--muted)">${esc(q.passage)}</div>`:""}${q.visual}<div><strong>${esc(q.question)}</strong></div><div>Your answer: ${esc(ansText(q,a))}</div><div>Correct answer: ${esc(corrText(q))}</div>${q.expl?`<div style="margin-top:4px">💡 ${esc(q.expl)}</div>`:""}</div>`;}).join("")||"<p>Nothing to show.</p>";}
+
+// ===================== TOOLS =====================
+function closeAll(){document.querySelectorAll(".mb").forEach(m=>m.classList.add("hidden"));}
+function openRef(){const sub=SUBJECTS.find(s=>s.id===(S?S.subId:curSub().id))||curSub(),r=REF[refKey(sub)];$("ref-t").textContent=r[0];$("ref-b").innerHTML=`<table class="td"><tbody>${r[1].map(x=>`<tr><th style="width:35%">${esc(x[0])}</th><td>${esc(x[1])}</td></tr>`).join("")}</tbody></table>`;openModal("ref-modal");}
+const CK=["7","8","9","÷","C","4","5","6","×","(","1","2","3","−",")","0",".","^","+","=","sqrt(","sin(","cos(","tan(","π"];
+$("ck").innerHTML=CK.map(k=>`<button type="button" class="gray" onclick="calcKey('${k}')">${k}</button>`).join("");
+function calcKey(k){const i=$("calc-in");if(k==="C"){i.value="";$("calc-out").textContent="";}else if(k==="=")calcGo();else{i.value+=k;i.focus();}}
+function calcGo(){try{$("calc-out").textContent=String(calcEval($("calc-in").value,$("calc-deg").checked));}catch(e){$("calc-out").textContent="Error: "+e.message;}}
+$("calc-in").addEventListener("keydown",e=>{if(e.key==="Enter")calcGo();});
+function csvCell(v){v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();}
+function exportCSV(all){const db=all?loadDB():{[UN]:U},rows=[["Date","Student","Subject","Section","Exam set","Mode","Correct","Total","Score"]];
+ Object.keys(db).forEach(u=>{if(all&&db[u].role==="teacher")return;(db[u].history||[]).forEach(h=>rows.push([h.date,u,h.subName,h.sec,h.examName||"",h.mode,h.correct,h.total,h.label]));});
+ download("prep-results.csv",rows.map(r=>r.map(csvCell).join(",")).join("\n"),"text/csv");}
+function exportBackup(){const o={history:U.history,mistakes:U.mistakes,skills:U.skills,daily:U.daily,streak:U.streak,goal:U.goal};download("prep-backup-"+UN+".json",JSON.stringify(o),"application/json");}
+function tmsg(t,bad){const m=$("tools-msg");m.textContent=t;m.style.color=bad?"var(--bad)":"var(--good)";}
+$("backup-f").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>importText(r.result,f.name);r.onerror=()=>tmsg("Could not read backup file.",true);r.readAsText(f);e.target.value="";});
+function showTeacher(){DB=loadDB();U=DB[UN];const rows=Object.keys(DB).filter(u=>DB[u].role!=="teacher").map(u=>{const d=DB[u],h=d.history||[],avg=h.length?Math.round(h.reduce((a,x)=>a+x.correct/x.total*100,0)/h.length):"—",
+  sk=Object.entries(d.skills||{}).filter(([k,v])=>v.t>=3).sort((a,b)=>a[1].c/a[1].t-b[1].c/b[1].t)[0],last=h.length?h[h.length-1]:null;
+  return `<tr><td>${esc(u)}</td><td>${h.length}</td><td>${avg}</td><td>${last?esc(last.date+" · "+last.subName):"—"}</td><td>${d.streak?d.streak.n:0}</td><td>${sk?esc(sk[0])+" ("+Math.round(sk[1].c/sk[1].t*100)+"%)":"—"}</td></tr>`;});
+ $("t-body").innerHTML=rows.join("")||`<tr><td colspan="6">No student accounts yet.</td></tr>`;showView("view-teacher");}
+
+// ===================== EXAM SETS MANAGER =====================
+function openExams(){exSubFill();renderExamList();$("ex-msg").innerHTML="";openModal("exam-modal");}
+function exSubFill(){const cur=$("subject").value;$("ex-sub").innerHTML=SUBJECTS.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")+`<option value="__new">➕ Create a new course…</option>`;
+ if(SUBJECTS.some(s=>s.id===cur))$("ex-sub").value=cur;exSubChange();}
+function exSubChange(){const v=$("ex-sub").value;$("ex-newsub").classList.toggle("hidden",v!=="__new");const sub=SUBJECTS.find(s=>s.id===v);
+ $("ex-sec").innerHTML=`<option value="">All sections</option>`+(sub?sub.sections.map(s=>`<option value="${esc(s.name)}">${esc(s.name)}</option>`).join(""):"");}
+function renderExamList(){const b=$("exam-list");let h="";
+ if(!EXAMS.length)h=`<p style="color:var(--muted)">No exam sets yet. Add one below.</p>`;
+ else h=`<table class="td"><thead><tr><th>Name</th><th>Subject</th><th>Type</th><th>Qs</th><th>Time</th><th></th></tr></thead><tbody>`+EXAMS.map(e=>{const s=SUBJECTS.find(x=>x.id===e.subId);
+  return `<tr><td>${esc(e.name)}${e.section?`<br><small>${esc(e.section)}</small>`:""}</td><td>${esc(s?s.name:"(missing)")}</td><td>${esc(e.type)}</td><td>${e.qs.length}</td><td>${e.mins?e.mins+"m":"—"}</td><td style="white-space:nowrap"><button type="button" class="sm gray" onclick="exportExam('${e.id}')" aria-label="Export ${esc(e.name)}">⬇ Export</button> <button type="button" class="sm red" onclick="deleteExam('${e.id}')" aria-label="Delete ${esc(e.name)}">🗑</button></td></tr>`;}).join("")+`</tbody></table>`;
+ if(CSUBS.length)h+=`<p style="margin-bottom:4px"><strong>Your courses:</strong></p>`+CSUBS.map(c=>`<span class="tag">${esc(c.name)} <button type="button" class="sm red" style="padding:1px 7px;margin-left:4px" onclick="deleteCourse('${c.id}')" aria-label="Delete course ${esc(c.name)}">✕</button></span>`).join("");
+ b.innerHTML=h;}
+function deleteExam(id){const e=EXAMS.find(x=>x.id===id);if(!e||!confirm(`Delete the exam set “${e.name}” (${e.qs.length} questions)?`))return;EXAMS=EXAMS.filter(x=>x.id!==id);saveExams();renderExamList();onSection();}
+function deleteCourse(id){const c=CSUBS.find(x=>x.id===id);if(!c||!confirm(`Delete the course “${c.name}” and all of its exam sets?`))return;
+ CSUBS=CSUBS.filter(x=>x.id!==id);EXAMS=EXAMS.filter(e=>e.subId!==id);saveExams();rebuildSubjects();buildSubjectSelect();onSubject();exSubFill();renderExamList();}
+function exportExam(id){const e=EXAMS.find(x=>x.id===id);if(!e)return;const sub=SUBJECTS.find(s=>s.id===e.subId);
+ const qs=e.qs.map(q=>{const o={skill:q.skill,passage:q.passage||undefined,question:q.question,explanation:q.expl||undefined,source:q.source||undefined,difficulty:q.diff,image:q.image||undefined,imageAlt:q.image?q.imageAlt:undefined};
+  if(q.grid){o.type="grid";o.answer=q.accept.join("|");}else{o.choices=q.choices;o.answer=LET[q.ans];if(q.shuffle)o.shuffle=true;}return o;});
+ download(slug(e.name)+".json",JSON.stringify({exam:{name:e.name,type:e.type,subject:sub&&sub.custom?sub.name:e.subId,section:e.section||"",mins:e.mins||0,levels:(e.levels||[]).map(l=>l.min+":"+l.label).join(", ")},questions:qs},null,1),"application/json");}
+function csvTemplate(){download("exam-template.csv",
+'exam,skill,passage,question,A,B,C,D,answer,explanation,source,image\n'+
+'Algebra 1 EOC 2023 (Form A),Linear equations,,"Solve 2x + 3 = 11.",2,3,4,5,C,"Subtract 3, then divide by 2.",Item 1,\n'+
+'Algebra 1 EOC 2023 (Form A),Statistics,"A data set is 2, 4, 6.","What is the mean of the data set?",3,4,5,6,B,"(2 + 4 + 6) / 3 = 4",Item 2,\n'+
+'Algebra 1 EOC 2023 (Form A),Number sense,,"Type 3/4 as a decimal.",,,,,0.75|3/4,"3 ÷ 4 = 0.75",Item 3,\n',"text/csv");}
+function jsonTemplate(){download("exam-template.json",JSON.stringify({exam:{name:"Algebra 1 EOC 2023 (Form A)",type:"Past EOC",subject:"ALG1",section:"",mins:160,levels:"0:Level 1, 40:Level 2, 60:Level 3, 80:Level 4"},
+ questions:[{skill:"Linear equations",passage:"",question:"Solve 2x + 3 = 11.",choices:["2","3","4","5"],answer:"C",explanation:"Subtract 3, then divide by 2.",source:"Item 1"},{type:"grid",skill:"Number sense",question:"Type 3/4 as a decimal.",answer:"0.75|3/4",explanation:"3 ÷ 4 = 0.75",source:"Item 3"}]},null,2),"application/json");}
+function resolveSubject(v){if(!v)return null;const x=String(v).trim().toLowerCase();return SUBJECTS.find(s=>s.id.toLowerCase()===x||s.name.toLowerCase()===x)||null;}
+async function doImport(){const file=$("ex-file").files[0],pasted=$("ex-paste").value.trim();
+ if(!file&&!pasted){$("ex-msg").innerHTML=`<span class="errmsg">Choose a file or paste your questions first.</span>`;return;}
+ if(file)await processFile(file);else importText(pasted,"");}
+function importText(text,fname){
+ const msg=h=>{$("ex-msg").innerHTML=h;};
+ try{
+  const t=String(text).replace(/^\uFEFF/,"").trim();let rows,meta={},csv=false;
+  const ext=(fname.split(".").pop()||"").toLowerCase();
+  if(ext==="json"||/^[\[{]/.test(t)){
+   const j=JSON.parse(t);if(Array.isArray(j))rows=j;else{meta=j.exam||{};rows=j.questions||j.items;}
+   if(!Array.isArray(rows))throw new Error('The JSON needs a "questions" list.');
+  }else if(["csv","tsv"].includes(ext)||(/[,\t]/.test((t.split(/\r?\n/)[0]||""))&&t.split(/\r?\n/).length>1)){
+   rows=csvToObjects(t);csv=true;
+  }else{
+   rows=parseDocumentQuestions(t);
+   if(!rows.length)throw new Error("I couldn't detect questions. Use numbered questions with A), B), C), D) choices, or a headerless table with question, A, B, C, D, answer, skill, explanation.");
+  }
+  if(!rows.length)throw new Error("No questions found.");
+  const fm={name:$("ex-name").value.trim(),type:$("ex-type").value,sub:$("ex-sub").value,newSub:$("ex-newsub").value.trim(),sec:$("ex-sec").value,mins:parseInt($("ex-mins").value,10)||0,levels:$("ex-levels").value.trim()};
+  const defName=fm.name||String(meta.name||"").trim()||(fname?fname.replace(/\.[^.]+$/,""):"");
+  const groups={},order=[],errs=[];
+  rows.forEach((r,i)=>{const rn=i+(csv?2:1),obj=r&&typeof r==="object"?r:{},nmx=String(obj.exam||defName||"").trim();
+   if(!nmx){errs.push(`Row ${rn}: no exam set name.`);return;}
+   const n=normalizeQ(obj,{source:""});if(n.err){errs.push(`Row ${rn}: ${n.err}`);return;}
+   if(!groups[nmx]){groups[nmx]=[];order.push(nmx);}groups[nmx].push(n.q);});
+  if(!order.length)throw new Error("No valid questions were found.<br>"+errs.slice(0,10).map(esc).join("<br>"));
+  
+  let sub=meta.subject?resolveSubject(meta.subject):null,newName="";
+  if(!sub&&meta.subject&&typeof meta.subject==="string")newName=meta.subject.trim();
+  if(!sub&&!newName){if(fm.sub==="__new")newName=fm.newSub;else sub=SUBJECTS.find(s=>s.id===fm.sub)||null;}
+  if(!sub){if(!newName)throw new Error("Choose a subject, or type a name for the new course.");if(newName.length>60)throw new Error("Course names must be 60 characters or fewer.");
+   sub=SUBJECTS.find(s=>s.name.toLowerCase()===newName.toLowerCase());
+   if(!sub){const id="C_"+slug(newName)+"_"+Date.now().toString(36).slice(-4);CSUBS.push({id,name:newName});rebuildSubjects();sub=SUBJECTS.find(s=>s.id===id);}}
+  let secName=meta.section!==undefined?String(meta.section):fm.sec;if(secName&&!sub.sections.some(s=>s.name===secName))secName="";
+  const type=String(meta.type||fm.type||"Other").slice(0,40),mins=Math.max(0,Math.min(600,parseInt(meta.mins,10)||fm.mins||0)),levels=parseLevels(meta.levels||fm.levels);
+  let added=0,dup=0;const touched=[];
+  order.forEach(nmx=>{let ex=EXAMS.find(e=>e.subId===sub.id&&e.name.toLowerCase()===nmx.toLowerCase());
+   if(!ex){ex={id:slug(nmx)+"-"+Date.now().toString(36)+Math.random().toString(36).slice(2,4),name:nmx.slice(0,100),type,subId:sub.id,section:secName,mins,levels,qs:[],added:today()};EXAMS.push(ex);}
+   else{if(levels.length)ex.levels=levels;if(mins)ex.mins=mins;}
+   const seen=new Set(ex.qs.map(qKey));
+   groups[nmx].forEach(q=>{const k=qKey(q);if(seen.has(k)){dup++;return;}seen.add(k);ex.qs.push(q);added++;});touched.push(ex);});
+  if(!saveExams()){loadExamStore();rebuildSubjects();throw new Error("Your browser's storage is full. Delete an exam set, or use image links instead of embedded images.");}
+  const list=errs.length?`<details style="margin-top:6px"><summary class="errmsg">${errs.length} row${errs.length>1?"s":""} skipped</summary><ul>${errs.slice(0,15).map(e=>`<li>${esc(e)}</li>`).join("")}</ul></details>`:"";
+  msg(`<span class="okmsg">✅ Added ${added} question${added==1?"":"s"} to ${touched.map(x=>"“"+esc(x.name)+"”").join(", ")} (${esc(sub.name)}).${dup?` ${dup} duplicate${dup>1?"s":""} skipped.`:""}</span>${list}`);
+  $("ex-file").value="";$("ex-paste").value="";
+  buildSubjectSelect(sub.id);onSubject();const si=sub.sections.findIndex(s=>s.name===secName);if(si>=0)$("section").value=String(si);
+  $("source").value="exam";targetTouched=false;syncTarget(true);onSection();$("examsel").value=touched[0].id;onSection();
+  exSubFill();renderExamList();
+ }catch(e){msg(`<span class="errmsg">Import failed: ${esc(e.message)}</span>`);}}
+
+// ===================== KEYBOARD =====================
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape"){closeAll();return;}
+ if(!S||$("view-test").classList.contains("hidden")||document.querySelector(".mb:not(.hidden)"))return;
+ const t=e.target;if((t.tagName==="INPUT"&&t.type==="text")||t.tagName==="SELECT"||t.tagName==="TEXTAREA")return;
+ const k=e.key.toUpperCase();if(k==="P"){togglePause();return;}if(S.paused)return;
+ const q=S.qs[S.idx];
+ if(q.type==="mc"&&q.options.some(o=>o[0]===k)){e.shiftKey?toggleElim(k):pick(k);}
+ else if(e.key==="ArrowRight"){e.preventDefault();nav(1);}else if(e.key==="ArrowLeft"){e.preventDefault();nav(-1);}
+ else if(k==="F")toggleFlag();else if(k==="N")openNavigator();});
+window.addEventListener("beforeunload",()=>{if(S){if(S.timed&&!S.paused)tick();persist();}});
+
+// ===================== BOOT =====================
+loadExamStore();rebuildSubjects();loadSettings();
+(function(){let u=null;try{u=sessionStorage.getItem(USER_KEY);}catch(e){}DB=loadDB();if(u){enter(u);}else showView("view-login");})();
+</script>
+</body>
+</html>
