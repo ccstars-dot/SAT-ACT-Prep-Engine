@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+Add itto were it doesnt need a question column it cna just go over whatever i importer for the fies no header row just base it off hthe doc or whatever and add the drag and drop feature instead questoon a b c d answer skill explanation<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
@@ -60,6 +60,8 @@ table.td{width:100%;border-collapse:collapse;font-size:.85em}.td th,.td td{borde
 @media(max-width:800px){.tc{flex-direction:column;height:auto}.subbar{flex-direction:column}}
 @media print{body{background:#fff;color:#000}.np,.mb{display:none!important}#view-finish{display:block!important}#review{max-height:none!important}}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
 </head>
 <body>
 <div id="live" class="sr" aria-live="polite"></div>
@@ -223,16 +225,17 @@ table.td{width:100%;border-collapse:collapse;font-size:.85em}.td th,.td td{borde
     <div><label for="ex-levels"><strong>Achievement levels (optional)</strong></label><input type="text" id="ex-levels" placeholder="0:Level 1, 40:Level 2, 60:Level 3, 80:Level 4"></div></div>
   
   <div id="drop-zone" class="dropzone" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDropFile(event)">
-    📂 <strong>Drag and drop your exam file here</strong> (.csv, .tsv, .txt, .json) or <label for="ex-file" style="color:var(--accent);cursor:pointer;text-decoration:underline">browse file</label>
-    <input type="file" id="ex-file" accept=".csv,.tsv,.txt,.json" class="hidden" onchange="onFileSelected(this)">
+    📂 <strong>Drag and drop your exam or document here</strong> (.pdf, .docx, .txt, .csv, .tsv, .json, .md) or <label for="ex-file" style="color:var(--accent);cursor:pointer;text-decoration:underline">browse file</label>
+    <input type="file" id="ex-file" accept=".pdf,.docx,.txt,.csv,.tsv,.json,.md" class="hidden" onchange="onFileSelected(this)">
   </div>
 
-  <label for="ex-paste"><strong>…or paste rows</strong> (include the header row)</label><textarea id="ex-paste" placeholder="question&#9;A&#9;B&#9;C&#9;D&#9;answer&#9;skill&#9;explanation"></textarea>
+  <label for="ex-paste"><strong>…or paste questions or document text</strong> (headers are optional)</label><textarea id="ex-paste" placeholder="Paste a document, worksheet, or question list here. The importer will detect the question, choices, answer, skill, and explanation."></textarea>
   <div class="row"><button type="button" class="green" onclick="doImport()">⬆ Import questions</button>
     <button type="button" class="gray" onclick="csvTemplate()">⬇ CSV template</button><button type="button" class="gray" onclick="jsonTemplate()">⬇ JSON template</button></div>
   <div id="ex-msg" style="font-size:.88em" role="status"></div>
   <details class="box p"><summary><strong>File format help</strong></summary>
-    <p><strong>CSV columns:</strong> <code>exam</code>, <code>skill</code>, <code>passage</code>, <code>question</code>, <code>A</code>–<code>E</code>, <code>answer</code>, <code>explanation</code>, <code>source</code>, <code>image</code>, <code>difficulty</code></p>
+    <p><strong>Supported files:</strong> PDF, DOCX, TXT, Markdown, CSV, TSV, and JSON. No header row is required. For document-style questions, use numbered prompts with choices labeled A–D (or A–E); optional lines such as <code>Answer:</code>, <code>Skill:</code>, and <code>Explanation:</code> are detected automatically.</p>
+<p><strong>Headerless table order:</strong> question, A, B, C, D, answer, skill, explanation. A header row is also supported when present.</p>
   </details>
 </div></div>
 
@@ -306,12 +309,67 @@ const HDR={question:"question",stem:"question",prompt:"question",q:"question",a:
  skill:"skill",standard:"skill",topic:"skill",strand:"skill",benchmark:"skill",source:"source",type:"type",qtype:"type",exam:"exam",examname:"exam",form:"exam",
  image:"image",imageurl:"image",imagealt:"imageAlt",alt:"imageAlt",difficulty:"diff",diff:"diff"};
 function csvToObjects(text){
-  const rows=parseDelimited(text);if(rows.length<2)throw new Error("The file needs a header row and at least one question row.");
-  const keys=rows[0].map(h=>HDR[h.toLowerCase().replace(/[^a-z]/g,"")]||null);
-  if(!keys.includes("question"))throw new Error('The header row needs a "question" column.');
-  return rows.slice(1).map(r=>{const o={};keys.forEach((k,i)=>{if(k&&r[i]!==undefined&&r[i].trim()!=="")o[k]=r[i].trim();});
-    const ch=[];let gap=false,bad=false;LET.forEach(L=>{if(o[L]!==undefined){if(gap)bad=true;ch.push(o[L]);}else gap=true;delete o[L];});
-    if(ch.length)o.choices=ch;if(bad)o._err="answer choices must be filled in order (A, B, C…) with no blanks between them";return o;});}
+ const rows=parseDelimited(text);
+ if(!rows.length)throw new Error("No rows found in the imported file.");
+ const keys=rows[0].map(h=>HDR[h.toLowerCase().replace(/[^a-z]/g,"")]||null);
+ const hasHeader=keys.includes("question");
+ const data=hasHeader?rows.slice(1):rows;
+ return data.map(r=>{
+  const o={};
+  if(hasHeader)keys.forEach((k,j)=>{if(k&&r[j]!==undefined&&r[j].trim()!=="")o[k]=r[j].trim();});
+  else ["question","A","B","C","D","answer","skill","expl"].forEach((k,j)=>{if(r[j]!==undefined&&String(r[j]).trim()!=="")o[k]=String(r[j]).trim();});
+  const ch=[];let gap=false,bad=false;
+  LET.forEach(L=>{if(o[L]!==undefined){if(gap)bad=true;ch.push(o[L]);}else gap=true;delete o[L];});
+  if(ch.length)o.choices=ch;
+  if(bad)o._err="answer choices must be filled in order (A, B, C…) with no blanks between them";
+  return o;
+ }).filter(o=>Object.keys(o).length);
+}
+function parseDocumentQuestions(text){
+ const clean=String(text||"").replace(/\r/g,"\n").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+ if(!clean)throw new Error("The document appears to be empty or contains no readable text.");
+ const lines=clean.split("\n").map(x=>x.trim()).filter(Boolean),out=[];
+ let cur=null,active="";
+ const finish=()=>{if(cur){cur.question=cur.question.trim();cur.passage=cur.passage.trim();cur.expl=cur.expl.trim();out.push(cur);cur=null;}};
+ const numbered=/^(?:question\s*)?\d{1,3}\s*[\).:\-]\s+\S/i;
+ const opt=/^([A-E])\s*[\).:\-]\s*(.+)$/i;
+ const answer=/^(?:correct\s+)?answer\s*[:\-]\s*(.+)$/i;
+ const skill=/^(?:skill|standard|topic|strand|benchmark)\s*[:\-]\s*(.+)$/i;
+ const expl=/^(?:explanation|rationale|why|solution)\s*[:\-]\s*(.*)$/i;
+ const begin=line=>{finish();cur={question:line.replace(/^(?:question\s*)?\d{1,3}\s*[\).:\-]\s*/i,"").trim(),choices:[],answer:"",skill:"",expl:"",passage:""};active="question";};
+ for(const line of lines){
+  let m;
+  if(numbered.test(line)){begin(line);continue;}
+  if(!cur){
+   if(/^(?:question|prompt)\s*[:\-]/i.test(line)){begin(line.replace(/^(?:question|prompt)\s*[:\-]\s*/i,""));continue;}
+   continue;
+  }
+  if((m=line.match(opt))){cur.choices.push(m[2].trim());active="choices";continue;}
+  if((m=line.match(answer))){cur.answer=m[1].trim().replace(/^[([{\s]+|[\])}\s.,]+$/g,"");active="";continue;}
+  if((m=line.match(skill))){cur.skill=m[1].trim();active="";continue;}
+  if((m=line.match(expl))){cur.expl=m[1].trim();active="expl";continue;}
+  if(/^(?:passage|stimulus|reading)\s*[:\-]/i.test(line)){cur.passage+=line.replace(/^(?:passage|stimulus|reading)\s*[:\-]\s*/i,"")+"\n";active="passage";continue;}
+  if(active==="choices"&&cur.choices.length)cur.choices[cur.choices.length-1]+=" "+line;
+  else if(active==="expl")cur.expl+=(cur.expl?" ":"")+line;
+  else if(active==="passage")cur.passage+=line+"\n";
+  else cur.question+=(cur.question?" ":"")+line;
+ }
+ finish();
+ if(!out.length){
+  clean.split(/\n\s*\n/).filter(Boolean).forEach(block=>{
+   const q={question:"",choices:[],answer:"",skill:"",expl:"",passage:""};
+   block.split("\n").forEach(line=>{const x=line.trim();let m;
+    if((m=x.match(opt)))q.choices.push(m[2].trim());
+    else if((m=x.match(answer)))q.answer=m[1].trim();
+    else if((m=x.match(skill)))q.skill=m[1].trim();
+    else if((m=x.match(expl)))q.expl=m[1].trim();
+    else q.question+=(q.question?" ":"")+x;
+   });
+   if(q.question)out.push(q);
+  });
+ }
+ return out;
+}
 function normalizeQ(r,d){
   d=d||{};const s=v=>v===undefined||v===null?"":String(v).trim();
   if(r._err)return{err:r._err};
@@ -354,7 +412,35 @@ function onDragOver(e){e.preventDefault();e.stopPropagation();$("drop-zone").cla
 function onDragLeave(e){e.preventDefault();e.stopPropagation();$("drop-zone").classList.remove("dragover");}
 function onDropFile(e){e.preventDefault();e.stopPropagation();$("drop-zone").classList.remove("dragover");const f=e.dataTransfer.files[0];if(f)processFile(f);}
 function onFileSelected(input){if(input.files[0])processFile(input.files[0]);}
-function processFile(file){if(!file)return;if(!$("ex-name").value)$("ex-name").value=file.name.replace(/\.[^.]+$/,"");const r=new FileReader();r.onload=()=>importText(r.result,file.name);r.onerror=()=>{$("ex-msg").innerHTML=`<span class="errmsg">Could not read that file.</span>`;};r.readAsText(file);}
+async function extractImportedFile(file){
+ const ext=(file.name.split(".").pop()||"").toLowerCase();
+ if(ext==="pdf"){
+  if(!window.pdfjsLib)throw new Error("PDF reader could not load. Check your internet connection and try again.");
+  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let pages=[];
+  for(let n=1;n<=pdf.numPages;n++){
+   const page=await pdf.getPage(n),content=await page.getTextContent();let lines=[],line=[],lastY=null;
+   content.items.forEach(item=>{const y=item.transform?Math.round(item.transform[5]):null;
+    if(lastY!==null&&y!==null&&Math.abs(y-lastY)>3){lines.push(line.join(" "));line=[];}
+    if(item.str)line.push(item.str);if(y!==null)lastY=y;
+   });if(line.length)lines.push(line.join(" "));pages.push(lines.join("\n"));
+  }
+  return pages.join("\n\n");
+ }
+ if(ext==="docx"){
+  if(!window.mammoth)throw new Error("Word reader could not load. Check your internet connection and try again.");
+  return (await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()})).value;
+ }
+ if(["txt","md","csv","tsv","json"].includes(ext))return await file.text();
+ throw new Error("Unsupported file type. Use PDF, DOCX, TXT, MD, CSV, TSV, or JSON.");
+}
+async function processFile(file){
+ if(!file)return;
+ if(!$("ex-name").value)$("ex-name").value=file.name.replace(/\.[^.]+$/,"");
+ $("ex-msg").textContent="Reading "+file.name+"…";
+ try{const text=await extractImportedFile(file);importText(text,file.name);}
+ catch(e){$("ex-msg").innerHTML=`<span class="errmsg">Could not read file: ${esc(e.message)}</span>`;}
+}
 
 // ===================== SCORING =====================
 function interp(a,p){p=Math.max(0,Math.min(1,p));for(let i=1;i<a.length;i++)if(p<=a[i][0]){const[x0,y0]=a[i-1],[x1,y1]=a[i];return y0+(y1-y0)*((p-x0)/((x1-x0)||1));}return a[a.length-1][1];}
@@ -1125,16 +1211,23 @@ function csvTemplate(){download("exam-template.csv",
 function jsonTemplate(){download("exam-template.json",JSON.stringify({exam:{name:"Algebra 1 EOC 2023 (Form A)",type:"Past EOC",subject:"ALG1",section:"",mins:160,levels:"0:Level 1, 40:Level 2, 60:Level 3, 80:Level 4"},
  questions:[{skill:"Linear equations",passage:"",question:"Solve 2x + 3 = 11.",choices:["2","3","4","5"],answer:"C",explanation:"Subtract 3, then divide by 2.",source:"Item 1"},{type:"grid",skill:"Number sense",question:"Type 3/4 as a decimal.",answer:"0.75|3/4",explanation:"3 ÷ 4 = 0.75",source:"Item 3"}]},null,2),"application/json");}
 function resolveSubject(v){if(!v)return null;const x=String(v).trim().toLowerCase();return SUBJECTS.find(s=>s.id.toLowerCase()===x||s.name.toLowerCase()===x)||null;}
-function doImport(){const file=$("ex-file").files[0],pasted=$("ex-paste").value.trim();
+async function doImport(){const file=$("ex-file").files[0],pasted=$("ex-paste").value.trim();
  if(!file&&!pasted){$("ex-msg").innerHTML=`<span class="errmsg">Choose a file or paste your questions first.</span>`;return;}
- if(file){const r=new FileReader();r.onload=()=>importText(r.result,file.name);r.onerror=()=>{$("ex-msg").innerHTML=`<span class="errmsg">Could not read that file.</span>`;};r.readAsText(file);}
- else importText(pasted,"");}
+ if(file)await processFile(file);else importText(pasted,"");}
 function importText(text,fname){
  const msg=h=>{$("ex-msg").innerHTML=h;};
  try{
   const t=String(text).replace(/^\uFEFF/,"").trim();let rows,meta={},csv=false;
-  if(/^[\[{]/.test(t)){const j=JSON.parse(t);if(Array.isArray(j))rows=j;else{meta=j.exam||{};rows=j.questions||j.items;}if(!Array.isArray(rows))throw new Error('The JSON needs a "questions" list.');}
-  else{rows=csvToObjects(t);csv=true;}
+  const ext=(fname.split(".").pop()||"").toLowerCase();
+  if(ext==="json"||/^[\[{]/.test(t)){
+   const j=JSON.parse(t);if(Array.isArray(j))rows=j;else{meta=j.exam||{};rows=j.questions||j.items;}
+   if(!Array.isArray(rows))throw new Error('The JSON needs a "questions" list.');
+  }else if(["csv","tsv"].includes(ext)||(/[,\t]/.test((t.split(/\r?\n/)[0]||""))&&t.split(/\r?\n/).length>1)){
+   rows=csvToObjects(t);csv=true;
+  }else{
+   rows=parseDocumentQuestions(t);
+   if(!rows.length)throw new Error("I couldn't detect questions. Use numbered questions with A), B), C), D) choices, or a headerless table with question, A, B, C, D, answer, skill, explanation.");
+  }
   if(!rows.length)throw new Error("No questions found.");
   const fm={name:$("ex-name").value.trim(),type:$("ex-type").value,sub:$("ex-sub").value,newSub:$("ex-newsub").value.trim(),sec:$("ex-sec").value,mins:parseInt($("ex-mins").value,10)||0,levels:$("ex-levels").value.trim()};
   const defName=fm.name||String(meta.name||"").trim()||(fname?fname.replace(/\.[^.]+$/,""):"");
