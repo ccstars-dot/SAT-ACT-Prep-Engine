@@ -1,4 +1,4 @@
-Add itto were it doesnt need a question column it cna just go over whatever i importer for the fies no header row just base it off hthe doc or whatever and add the drag and drop feature instead questoon a b c d answer skill explanation<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
@@ -77,8 +77,8 @@ table.td{width:100%;border-collapse:collapse;font-size:.85em}.td th,.td td{borde
     <input type="password" id="p-in" placeholder="Password" autocomplete="current-password" required aria-label="Password">
     <label for="role-in" style="font-size:.85em;color:var(--muted)">Account type (when creating an account):</label>
     <select id="role-in"><option value="student">Student</option><option value="teacher">Teacher (sees all accounts on this browser)</option></select>
-    <button type="submit" data-a="login">Sign In</button>
-    <button type="submit" data-a="register" class="green">Create New Account</button>
+    <button type="button" id="sign-in-btn" class="" onclick="handleAuthFromButton('login')">Sign In</button>
+    <button type="button" id="create-account-btn" class="green" onclick="handleAuthFromButton('register')">Create New Account</button>
   </form>
 </div></div>
 
@@ -926,14 +926,21 @@ function openModal(id){if(id==="settings-modal"){$("s-dark").checked=!!settings.
  if(id==="calc-modal"){$("calc-in").value="";$("calc-out").textContent="";}$(id).classList.remove("hidden");const f=$(id).querySelector("input,button");if(f)f.focus();}
 function closeModal(id){$(id).classList.add("hidden");}
 
-// Fixed Registration & Login Submissions (No Enter-key or submitter bugs)
-$("auth-form").addEventListener("submit", async e => {
-  e.preventDefault();
-  let action = "login";
-  if (e.submitter && e.submitter.dataset && e.submitter.dataset.a) {
-    action = e.submitter.dataset.a;
+// Reliable account actions: buttons work independently of form submitter support.
+async function handleAuthFromButton(action) {
+  try { await handleAuth(action); }
+  catch (e) {
+    $("login-err").textContent = "Something went wrong while accessing your account. Please try again.";
+    $("login-err").classList.remove("hidden");
+    $("login-msg").classList.add("hidden");
+    console.error("Account action failed:", e);
   }
-  handleAuth(action);
+}
+
+// Pressing Enter in the form signs in; the two visible buttons call their own actions.
+$("auth-form").addEventListener("submit", e => {
+  e.preventDefault();
+  handleAuthFromButton("login");
 });
 
 async function handleAuth(action) {
@@ -944,32 +951,32 @@ async function handleAuth(action) {
     $("login-err").classList.remove("hidden");
     $("login-msg").classList.add("hidden");
   };
-  
+
   $("login-err").classList.add("hidden");
   $("login-msg").classList.add("hidden");
 
   if (u.length < 2 || u.length > 30 || BLOCKED.includes(u)) {
     return err("Choose a username of 2–30 characters (that name is not allowed).");
   }
+  if (!p) return err("Enter your password to continue.");
 
   DB = loadDB();
   const h = await hashPw(u, p);
 
   if (action === "register") {
-    if (has(DB, u)) return err("Username already exists. Please sign in.");
+    if (has(DB, u)) return err("That username already has an account. Use Sign In instead.");
     if (p.length < 4) return err("Use a password of at least 4 characters.");
-    
+
     DB[u] = newUser(h, $("role-in").value);
-    if (!saveDB()) return err("Could not save (browser storage unavailable).");
-    
+    if (!saveDB()) return err("Could not save your account. Check that browser storage is enabled.");
     sessionStorage.setItem(USER_KEY, u);
     enter(u);
   } else {
-    if (has(DB, u) && DB[u].pw === h) {
+    if (has(DB, u) && DB[u] && DB[u].pw === h) {
       sessionStorage.setItem(USER_KEY, u);
       enter(u);
     } else {
-      err("Invalid username or password. If you are new, click 'Create New Account'.");
+      err("Username or password is incorrect. If you haven't made an account yet, choose Create New Account.");
     }
   }
 }
