@@ -73,8 +73,8 @@ table.td{width:100%;border-collapse:collapse;font-size:.85em}.td th,.td td{borde
     <input type="password" id="p-in" placeholder="Password" autocomplete="current-password" required aria-label="Password">
     <label for="role-in" style="font-size:.85em;color:var(--muted)">Account type (when creating an account):</label>
     <select id="role-in"><option value="student">Student</option><option value="teacher">Teacher (sees all accounts on this browser)</option></select>
-    <button type="submit" id="btn-signin">Sign In</button>
-    <button type="button" id="btn-register" class="green">Create New Account</button>
+    <button type="submit" data-a="login">Sign In</button>
+    <button type="submit" data-a="register" class="green">Create New Account</button>
   </form>
 </div></div>
 
@@ -208,13 +208,13 @@ table.td{width:100%;border-collapse:collapse;font-size:.85em}.td th,.td td{borde
   <div class="hdr"><h3 style="margin:0">📚 Exam sets &amp; imported questions</h3><button class="sm dk" type="button" onclick="closeModal('exam-modal')">✕ Close</button></div>
   <div id="exam-list" style="overflow-x:auto"></div>
   <h4 style="margin-bottom:4px;border-top:2px solid var(--grid);padding-top:12px">Add questions</h4>
-  <p style="font-size:.82em;color:var(--muted);margin-top:0">Import questions you are allowed to use, such as publicly released EOCs and district- or teacher-made items. Files saved from Excel or Google Sheets as <strong>.csv</strong> work, and so do <strong>.json</strong> files and text pasted straight from a spreadsheet.</p>
+  <p style="font-size:.82em;color:var(--muted);margin-top:0">Import past EOCs, district assessments, or teacher-made questions using CSV or JSON files.</p>
   <div class="row">
     <div><label for="ex-name"><strong>Exam set name</strong></label><input type="text" id="ex-name" placeholder="e.g. Algebra 1 EOC 2023 (Form A)"></div>
     <div><label for="ex-type"><strong>Type</strong></label><select id="ex-type"><option>Past EOC</option><option>District assessment</option><option>Teacher-made</option><option>Released state test</option><option>Textbook / worksheet</option><option>Other</option></select></div></div>
   <div class="row">
     <div><label for="ex-sub"><strong>Subject / course</strong></label><select id="ex-sub" onchange="exSubChange()"></select>
-      <input type="text" id="ex-newsub" class="hidden" placeholder="New course name (e.g. Florida Civics EOC)"></div>
+      <input type="text" id="ex-newsub" class="hidden" placeholder="New course name"></div>
     <div><label for="ex-sec"><strong>Section</strong></label><select id="ex-sec"></select></div></div>
   <div class="row">
     <div><label for="ex-mins"><strong>Time limit, minutes (optional)</strong></label><input type="number" id="ex-mins" min="0" max="600" placeholder="e.g. 160"></div>
@@ -225,11 +225,8 @@ table.td{width:100%;border-collapse:collapse;font-size:.85em}.td th,.td td{borde
     <button type="button" class="gray" onclick="csvTemplate()">⬇ CSV template</button><button type="button" class="gray" onclick="jsonTemplate()">⬇ JSON template</button></div>
   <div id="ex-msg" style="font-size:.88em" role="status"></div>
   <details class="box p"><summary><strong>File format help</strong></summary>
-    <p><strong>CSV columns</strong> (header names are not case-sensitive; only <em>question</em> and <em>answer</em> are required):</p>
-    <p><code>exam</code> (set name, lets one file hold several sets) · <code>skill</code> (standard/benchmark) · <code>passage</code> · <code>question</code> · <code>A</code>–<code>E</code> (answer choices, filled in order) · <code>answer</code> (a letter like <code>C</code>, or the exact choice text) · <code>explanation</code> · <code>source</code> (e.g. “Item 14”) · <code>image</code> (a https:// link or data:image URL) · <code>difficulty</code> (1–3)</p>
-    <p><strong>Typed-answer questions:</strong> leave the A–E columns empty and put a number in <code>answer</code>. Use <code>|</code> for several accepted forms, like <code>0.75|3/4</code>.</p>
-    <p><strong>JSON:</strong> either a list of questions, or <code>{"exam":{…},"questions":[…]}</code>. Use “Export” on any set below to see the exact format. Details stored inside a JSON file (type, subject, section, time, levels) are used when present; otherwise the form above is used.</p>
-    <p>Importing a set with the same name and subject <em>adds</em> to it and skips duplicate questions.</p></details>
+    <p><strong>CSV columns:</strong> <code>exam</code>, <code>skill</code>, <code>passage</code>, <code>question</code>, <code>A</code>–<code>E</code>, <code>answer</code>, <code>explanation</code>, <code>source</code>, <code>image</code>, <code>difficulty</code></p>
+  </details>
 </div></div>
 
 <script>
@@ -345,7 +342,7 @@ function levelFor(levels,pc){let r=null;(levels||[]).forEach(l=>{if(pc>=l.min)r=
 const slug=name=>String(name).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"exam";
 const needPct=(c,t,tg)=>{for(let k=c;k<=t;k++)if(Math.round(k*100/t)>=tg)return k-c;return null;};
 
-// ===================== SCORING (approximate conversion tables) =====================
+// ===================== SCORING =====================
 function interp(a,p){p=Math.max(0,Math.min(1,p));for(let i=1;i<a.length;i++)if(p<=a[i][0]){const[x0,y0]=a[i-1],[x1,y1]=a[i];return y0+(y1-y0)*((p-x0)/((x1-x0)||1));}return a[a.length-1][1];}
 const TAB={
  SATRW:[[0,200],[.15,290],[.30,370],[.45,450],[.60,540],[.72,620],[.82,690],[.91,750],[1,800]],
@@ -759,14 +756,55 @@ ap("APCSP","AP Computer Science Principles","Computer science","CS",70,120,["Cre
 function rebuildSubjects(){SUBJECTS=BUILTIN.concat(CSUBS.map(c=>({id:c.id,name:c.name,group:"My courses",kind:"HS",ap:false,custom:true,scale:"0–100%",sections:[{name:"Course Practice",bank:[],n:30,mins:45,equiv:"Custom course — no built-in cross-exam mapping",topics:"Questions you import: past EOCs, district assessments, class quizzes."}]})));}
 
 // ===================== REFERENCE SHEETS =====================
-const REF={math:["Math reference",[["Circle","A = πr²; C = 2πr"],["Triangle","A = ½bh"],["Right triangle","a² + b² = c²; 30-60-90 → x : x√3 : 2x; 45-45-90 → x : x : x√2"],["Cylinder / Cone / Sphere","πr²h; ⅓πr²h; 4/3 πr³"],["Slope & distance","m = Δy/Δx; d = √(Δx² + Δy²)"],["Quadratic formula","x = (−b ± √(b²−4ac)) / 2a"],["Trig","sin = opp/hyp, cos = adj/hyp, tan = opp/adj; π rad = 180°"],["Polygon angle sum","(n − 2)·180°"]]],
- calc:["Calculus reference (study aid)",[["Power rule","d/dx xⁿ = n·xⁿ⁻¹"],["Product / quotient","(fg)′ = f′g + fg′; (f/g)′ = (f′g − fg′)/g²"],["Chain rule","d/dx f(g(x)) = f′(g(x))·g′(x)"],["FTC","∫ₐᵇ f′(x) dx = f(b) − f(a)"]]],
- stat:["Statistics reference",[["z-score","z = (x − μ)/σ"],["Expected value","E(X) = Σ x·P(x)"],["Combinations","C(n,k) = n!/(k!(n−k)!)"],["Binomial mean","μ = np; σ = √(np(1−p))"]]],
- chem:["Chemistry reference",[["Moles","n = m/M; molarity = n/V(L)"],["Boyle's law","P₁V₁ = P₂V₂"],["Heat","q = mcΔT; c(water) = 4.18 J/g·°C"],["pH","pH = −log[H⁺]; pH + pOH = 14"]]],
- phys:["Physics reference",[["Kinematics","v = v₀ + at; Δx = v₀t + ½at²"],["Newton's 2nd","F = ma; W = mg (g ≈ 9.8 m/s²)"],["Energy","KE = ½mv²; W = Fd; P = W/t"],["Circuits","V = IR; R(series) = R₁ + R₂ + …"],["Waves","v = fλ"]]],
- none:["Reference",[["Note","No formula sheet applies to this subject."]]]};
-function refKey(sub){const b0=sub.sections[0].bank,b=Array.isArray(b0)?b0[0]:b0;
- if(["SATM","ACTM","ALG1","GEO","ALG2","PRE"].includes(b))return"math";if(b==="CALC")return"calc";if(b==="STAT")return"stat";if(b==="CHEM")return"chem";if(b==="PHYS")return"phys";return"none";}
+const REF={
+  math:["Math & SAT/ACT Reference", [
+    ["Linear & Slopes", "Slope: m = (y₂ - y₁) / (x₂ - x₁) | Equation: y = mx + b"],
+    ["Quadratics", "Standard: ax² + bx + c = 0 | Vertex Form: y = a(x-h)² + k | Quadratic Formula: x = (-b ± √(b² - 4ac)) / 2a"],
+    ["Geometry & Circles", "Pythagorean Theorem: a² + b² = c² | Circle: (x - h)² + (y - k)² = r² | Area of Circle: A = πr² | Circumference: C = 2πr"],
+    ["Trigonometry", "SOH CAH TOA: sin(θ) = opp/hyp, cos(θ) = adj/hyp, tan(θ) = opp/adj | Radians: π rad = 180°"],
+    ["Polygon Angles", "Sum of interior angles = (n - 2) × 180°"]
+  ]],
+  calc:["Calculus Reference", [
+    ["Power Rule", "d/dx [xⁿ] = n·xⁿ⁻¹"],
+    ["Product & Quotient", "(fg)' = f'g + fg' | (f/g)' = (f'g - fg') / g²"],
+    ["Chain Rule", "d/dx [f(g(x))] = f'(g(x)) · g'(x)"],
+    ["Integration (FTC)", "∫ xⁿ dx = (xⁿ⁺¹)/(n + 1) + C | ∫ₐᵇ f'(x) dx = f(b) - f(a)"]
+  ]],
+  stat:["Statistics Reference", [
+    ["Z-Score", "z = (x - μ) / σ"],
+    ["Binomial Distribution", "Mean: μ = np | Standard Deviation: σ = √(np(1 - p))"],
+    ["Margin of Error", "ME = z* · (σ / √n)"]
+  ]],
+  chem:["Chemistry Reference", [
+    ["Moles & Molarity", "Moles (n) = mass / molar mass | Molarity (M) = moles / liters of solution"],
+    ["Gas Laws", "Boyle's Law: P₁V₁ = P₂V₂ | Ideal Gas Law: PV = nRT"],
+    ["Acids & Bases", "pH = -log[H⁺] | pH + pOH = 14"]
+  ]],
+  phys:["Physics Reference", [
+    ["Kinematics", "v = v₀ + at | Δx = v₀t + ½at² | v² = v₀² + 2aΔx"],
+    ["Forces & Work", "Newton's 2nd Law: F = ma | Work: W = Fd · cos(θ) | Kinetic Energy: KE = ½mv² | Potential Energy: PE = mgh"],
+    ["Circuits & Waves", "Ohm's Law: V = IR | Wave Speed: v = fλ"]
+  ]],
+  history:["U.S. History Quick Reference", [
+    ["Reagan & 80s", "Reaganomics, End of Cold War / INF Treaty (1987), Iran-Contra Affair."],
+    ["Bush & 90s", "Fall of Berlin Wall (1989), USSR Collapse (1991), Gulf War (Operation Desert Storm)."],
+    ["Clinton Era", "NAFTA (1994), 1990s tech economic boom, impeachment trial."]
+  ]],
+  none:["General Reference", [
+    ["Note", "Select a specific course or standardized test section to view tailored formulas."]
+  ]]
+};
+
+function refKey(sub){
+  const b0 = sub.sections[0].bank, b = Array.isArray(b0) ? b0[0] : b0;
+  if(["SATM","ACTM","ALG1","GEO","ALG2","PRE"].includes(b)) return "math";
+  if(b === "CALC") return "calc";
+  if(b === "STAT") return "stat";
+  if(b === "CHEM") return "chem";
+  if(b === "PHYS") return "phys";
+  if(["USH","WORLD","GOV","APUSH","APWORLD"].includes(sub.id) || ["USH","WORLD","GOV"].includes(b)) return "history";
+  return "none";
+}
 
 // ===================== STORAGE / AUTH =====================
 function loadDB(){try{return JSON.parse(localStorage.getItem(DB_KEY))||{};}catch(e){return{};}}
@@ -789,15 +827,14 @@ function openModal(id){if(id==="settings-modal"){$("s-dark").checked=!!settings.
  if(id==="calc-modal"){$("calc-in").value="";$("calc-out").textContent="";}$(id).classList.remove("hidden");const f=$(id).querySelector("input,button");if(f)f.focus();}
 function closeModal(id){$(id).classList.add("hidden");}
 
-// Fixed Login Handlers
+// Fixed Registration & Login Submissions (No Enter-key or submitter bugs)
 $("auth-form").addEventListener("submit", async e => {
   e.preventDefault();
-  handleAuth("login");
-});
-
-$("btn-register").addEventListener("click", async e => {
-  e.preventDefault();
-  handleAuth("register");
+  let action = "login";
+  if (e.submitter && e.submitter.dataset && e.submitter.dataset.a) {
+    action = e.submitter.dataset.a;
+  }
+  handleAuth(action);
 });
 
 async function handleAuth(action) {
@@ -1042,7 +1079,7 @@ function exportCSV(all){const db=all?loadDB():{[UN]:U},rows=[["Date","Student","
  download("prep-results.csv",rows.map(r=>r.map(csvCell).join(",")).join("\n"),"text/csv");}
 function exportBackup(){const o={history:U.history,mistakes:U.mistakes,skills:U.skills,daily:U.daily,streak:U.streak,goal:U.goal};download("prep-backup-"+UN+".json",JSON.stringify(o),"application/json");}
 function tmsg(t,bad){const m=$("tools-msg");m.textContent=t;m.style.color=bad?"var(--bad)":"var(--good)";}
-$("backup-f").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!Array.isArray(o.history))throw 0;U.history=o.history;U.mistakes=Array.isArray(o.mistakes)?o.mistakes:[];U.skills=o.skills||{};U.daily=o.daily||{};U.streak=o.streak||{last:"",n:0};U.goal=o.goal||20;saveDB();tmsg("Backup restored.");showSetup();}catch(x){tmsg("That file isn't a valid backup.",true);}};r.readAsText(f);e.target.value="";});
+$("backup-f").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>importText(r.result,f.name);r.onerror=()=>tmsg("Could not read backup file.",true);r.readAsText(f);e.target.value="";});
 function showTeacher(){DB=loadDB();U=DB[UN];const rows=Object.keys(DB).filter(u=>DB[u].role!=="teacher").map(u=>{const d=DB[u],h=d.history||[],avg=h.length?Math.round(h.reduce((a,x)=>a+x.correct/x.total*100,0)/h.length):"—",
   sk=Object.entries(d.skills||{}).filter(([k,v])=>v.t>=3).sort((a,b)=>a[1].c/a[1].t-b[1].c/b[1].t)[0],last=h.length?h[h.length-1]:null;
   return `<tr><td>${esc(u)}</td><td>${h.length}</td><td>${avg}</td><td>${last?esc(last.date+" · "+last.subName):"—"}</td><td>${d.streak?d.streak.n:0}</td><td>${sk?esc(sk[0])+" ("+Math.round(sk[1].c/sk[1].t*100)+"%)":"—"}</td></tr>`;});
@@ -1090,7 +1127,7 @@ function importText(text,fname){
   const defName=fm.name||String(meta.name||"").trim()||(fname?fname.replace(/\.[^.]+$/,""):"");
   const groups={},order=[],errs=[];
   rows.forEach((r,i)=>{const rn=i+(csv?2:1),obj=r&&typeof r==="object"?r:{},nmx=String(obj.exam||defName||"").trim();
-   if(!nmx){errs.push(`Row ${rn}: no exam set name (fill in “Exam set name”).`);return;}
+   if(!nmx){errs.push(`Row ${rn}: no exam set name.`);return;}
    const n=normalizeQ(obj,{source:""});if(n.err){errs.push(`Row ${rn}: ${n.err}`);return;}
    if(!groups[nmx]){groups[nmx]=[];order.push(nmx);}groups[nmx].push(n.q);});
   if(!order.length)throw new Error("No valid questions were found.<br>"+errs.slice(0,10).map(esc).join("<br>"));
@@ -1110,13 +1147,13 @@ function importText(text,fname){
    const seen=new Set(ex.qs.map(qKey));
    groups[nmx].forEach(q=>{const k=qKey(q);if(seen.has(k)){dup++;return;}seen.add(k);ex.qs.push(q);added++;});touched.push(ex);});
   if(!saveExams()){loadExamStore();rebuildSubjects();throw new Error("Your browser's storage is full. Delete an exam set, or use image links instead of embedded images.");}
-  const list=errs.length?`<details style="margin-top:6px"><summary class="errmsg">${errs.length} row${errs.length>1?"s":""} skipped</summary><ul>${errs.slice(0,15).map(e=>`<li>${esc(e)}</li>`).join("")}${errs.length>15?`<li>…and ${errs.length-15} more</li>`:""}</ul></details>`:"";
+  const list=errs.length?`<details style="margin-top:6px"><summary class="errmsg">${errs.length} row${errs.length>1?"s":""} skipped</summary><ul>${errs.slice(0,15).map(e=>`<li>${esc(e)}</li>`).join("")}</ul></details>`:"";
   msg(`<span class="okmsg">✅ Added ${added} question${added===1?"":"s"} to ${touched.map(x=>"“"+esc(x.name)+"”").join(", ")} (${esc(sub.name)}).${dup?` ${dup} duplicate${dup>1?"s":""} skipped.`:""}</span>${list}`);
   $("ex-file").value="";$("ex-paste").value="";
   buildSubjectSelect(sub.id);onSubject();const si=sub.sections.findIndex(s=>s.name===secName);if(si>=0)$("section").value=String(si);
   $("source").value="exam";targetTouched=false;syncTarget(true);onSection();$("examsel").value=touched[0].id;onSection();
   exSubFill();renderExamList();
- }catch(e){msg(`<span class="errmsg">Import failed: ${/<br>/.test(e.message)?e.message:esc(e.message)}</span>`);}}
+ }catch(e){msg(`<span class="errmsg">Import failed: ${esc(e.message)}</span>`);}}
 
 // ===================== KEYBOARD =====================
 document.addEventListener("keydown",e=>{
