@@ -73,12 +73,12 @@ table.td{width:100%;border-collapse:collapse;font-size:.85em}.td th,.td td{borde
   <p id="login-msg" class="hidden" style="color:var(--good)"></p>
   <p id="login-err" class="hidden" role="alert" style="color:var(--bad)"></p>
   <form id="auth-form">
-    <input type="text" id="u-in" placeholder="Username" autocomplete="username" required aria-label="Username">
-    <input type="password" id="p-in" placeholder="Password" autocomplete="current-password" required aria-label="Password">
+    <input type="text" id="u-in" placeholder="Username (optional)" autocomplete="username" aria-label="Username">
+    <input type="password" id="p-in" placeholder="Password (optional)" autocomplete="current-password" aria-label="Password">
     <label for="role-in" style="font-size:.85em;color:var(--muted)">Account type (when creating an account):</label>
     <select id="role-in"><option value="student">Student</option><option value="teacher">Teacher (sees all accounts on this browser)</option></select>
-    <button type="button" id="sign-in-btn" class="" onclick="handleAuthFromButton('login')">Sign In</button>
-    <button type="button" id="create-account-btn" class="green" onclick="handleAuthFromButton('register')">Create New Account</button>
+    <button type="button" id="sign-in-btn" class="" onclick="handleAuthFromButton('continue')">Sign In</button>
+    <button type="button" id="create-account-btn" class="green" onclick="handleAuthFromButton('continue')">Create New Account</button>
   </form>
 </div></div>
 
@@ -926,69 +926,100 @@ function openModal(id){if(id==="settings-modal"){$("s-dark").checked=!!settings.
  if(id==="calc-modal"){$("calc-in").value="";$("calc-out").textContent="";}$(id).classList.remove("hidden");const f=$(id).querySelector("input,button");if(f)f.focus();}
 function closeModal(id){$(id).classList.add("hidden");}
 
-// Reliable account actions: buttons work independently of form submitter support.
-async function handleAuthFromButton(action) {
-  try { await handleAuth(action); }
-  catch (e) {
-    $("login-err").textContent = "Something went wrong while accessing your account. Please try again.";
-    $("login-err").classList.remove("hidden");
+// Simple local/demo account access. Both buttons let the user continue.
+function safeSessionSet(key, value){ try { sessionStorage.setItem(key, value); } catch(e) {} }
+function handleAuthFromButton(action) {
+  // Always proceed to the setup screen. Local account storage is best-effort;
+  // it must never prevent the user from entering the app.
+  try {
+    const raw = ($("u-in").value || "").trim();
+    const u = raw || "Guest";
+    const role = $("role-in") ? ($("role-in").value || "student") : "student";
+    try { DB = loadDB(); } catch (e) { DB = {}; }
+    if (!DB || typeof DB !== "object" || Array.isArray(DB)) DB = {};
+    if (!DB[u] || typeof DB[u] !== "object" || Array.isArray(DB[u])) {
+      DB[u] = newUser("", role);
+    }
+    DB[u] = normalizeUser(DB[u]);
+    UN = u;
+    U = DB[u];
+    try { saveDB(); } catch (e) {}
+    try { sessionStorage.setItem(USER_KEY, u); } catch (e) {}
+    $("login-err").classList.add("hidden");
     $("login-msg").classList.add("hidden");
-    console.error("Account action failed:", e);
+    showSetup();
+  } catch (e) {
+    console.error("Could not initialize account; opening Prep Engine anyway:", e);
+    // Last-resort route: make the next screen visible even if profile setup fails.
+    UN = ($("u-in").value || "").trim() || "Guest";
+    U = newUser("", "student");
+    DB = {};
+    try { showView("view-setup"); } catch (ignored) {
+      $("view-login").classList.add("hidden");
+      $("view-setup").classList.remove("hidden");
+    }
   }
 }
 
-// Pressing Enter in the form signs in; the two visible buttons call their own actions.
 $("auth-form").addEventListener("submit", e => {
   e.preventDefault();
-  handleAuthFromButton("login");
+  handleAuthFromButton("continue");
 });
 
+function normalizeUser(user){
+  if(!user || typeof user !== "object" || Array.isArray(user)) user = {};
+  if(!Array.isArray(user.history)) user.history=[];
+  if(!Array.isArray(user.mistakes)) user.mistakes=[];
+  if(!user.skills || typeof user.skills !== "object") user.skills={};
+  if(!user.daily || typeof user.daily !== "object") user.daily={};
+  if(!user.streak || typeof user.streak !== "object") user.streak={last:"",n:0};
+  if(typeof user.goal !== "number" || !Number.isFinite(user.goal) || user.goal < 1) user.goal=20;
+  if(!has(user,"saved")) user.saved=null;
+  if(!user.role) user.role="student";
+  return user;
+}
+
 async function handleAuth(action) {
-  const u = $("u-in").value.trim();
-  const p = $("p-in").value;
+  const raw = ($("u-in").value || "").trim();
+  // A username is optional; blank entries get a reusable Guest profile.
+  const u = raw || "Guest";
+  const p = $("p-in").value || "";
   const err = t => {
     $("login-err").textContent = t;
     $("login-err").classList.remove("hidden");
     $("login-msg").classList.add("hidden");
   };
-
   $("login-err").classList.add("hidden");
   $("login-msg").classList.add("hidden");
 
-  if (u.length < 2 || u.length > 30 || BLOCKED.includes(u)) {
-    return err("Choose a username of 2–30 characters (that name is not allowed).");
-  }
-  if (!p) return err("Enter your password to continue.");
+  if (u.length > 30) return err("Please use a username with 30 characters or fewer.");
+  if (BLOCKED.includes(u)) return err("Please choose a different username.");
 
   DB = loadDB();
-  const h = await hashPw(u, p);
+  if (!DB || typeof DB !== "object" || Array.isArray(DB)) DB = {};
 
-  if (action === "register") {
-    if (has(DB, u)) return err("That username already has an account. Use Sign In instead.");
-    if (p.length < 4) return err("Use a password of at least 4 characters.");
-
-    DB[u] = newUser(h, $("role-in").value);
-    if (!saveDB()) return err("Could not save your account. Check that browser storage is enabled.");
-    sessionStorage.setItem(USER_KEY, u);
-    enter(u);
-  } else {
-    if (has(DB, u) && DB[u] && DB[u].pw === h) {
-      sessionStorage.setItem(USER_KEY, u);
-      enter(u);
-    } else {
-      err("Username or password is incorrect. If you haven't made an account yet, choose Create New Account.");
-    }
+  // Existing username: open it. New username: create it. Password is not required.
+  if (!has(DB, u) || !DB[u] || typeof DB[u] !== "object") {
+    DB[u] = newUser(await hashPw(u, p), $("role-in").value || "student");
   }
+  DB[u] = normalizeUser(DB[u]);
+  // Storage can be blocked in private/file contexts; don't prevent entry if so.
+  saveDB();
+  UN = u; U = DB[u];
+  safeSessionSet(USER_KEY, u);
+  showSetup();
 }
 
 function enter(u){
-  UN=u; DB=loadDB(); U=DB[u];
-  if(!U.goal) U.goal=20;
+  UN=u; DB=loadDB();
+  if(!DB || typeof DB !== "object" || Array.isArray(DB)) DB={};
+  if(!DB[u] || typeof DB[u] !== "object") DB[u]=newUser("", "student");
+  DB[u]=normalizeUser(DB[u]); U=DB[u];
   showSetup();
 }
 
 function logout(msg){
-  sessionStorage.removeItem(USER_KEY);
+  try { sessionStorage.removeItem(USER_KEY); } catch(e) {}
   UN=null; U=null; S=null;
   if(msg){
     $("login-msg").textContent=msg;
@@ -1002,9 +1033,24 @@ const curSec=()=>curSub().sections[+$("section").value||0]||curSub().sections[0]
 let setupReady=false;
 function buildSubjectSelect(keep){let g="",h="";SUBJECTS.forEach(s=>{if(s.group!==g){if(g)h+="</optgroup>";h+=`<optgroup label="${esc(s.group)}">`;g=s.group;}h+=`<option value="${esc(s.id)}">${esc(s.name)}</option>`;});
  $("subject").innerHTML=h+"</optgroup>";if(keep&&SUBJECTS.some(s=>s.id===keep))$("subject").value=keep;}
-function showSetup(){stopTimer();S=null;closeAll();$("who").textContent=UN;$("t-btn").classList.toggle("hidden",U.role!=="teacher");
- if(!setupReady){buildSubjectSelect();setupReady=true;onSubject();}else onSection();
- paintStreak();paintResume();paintMist();paintHist();showView("view-setup");}
+function showSetup(){
+  // Reveal the next screen first so an optional widget error cannot trap the user on login.
+  showView("view-setup");
+  try { stopTimer(); } catch(e) {}
+  S=null;
+  try { closeAll(); } catch(e) {}
+  try { $("who").textContent=UN||"Guest"; } catch(e) {}
+  try { $("t-btn").classList.toggle("hidden",!U||U.role!=="teacher"); } catch(e) {}
+  try {
+    if(!setupReady){ buildSubjectSelect(); setupReady=true; onSubject(); }
+    else { onSection(); }
+  } catch(e) { console.error("Setup screen loaded; some setup controls could not initialize:",e); }
+  try { paintStreak(); } catch(e) {}
+  try { paintResume(); } catch(e) {}
+  try { paintMist(); } catch(e) {}
+  try { paintHist(); } catch(e) {}
+  showView("view-setup");
+}
 function paintStreak(){const t=today(),y=new Date();y.setDate(y.getDate()-1);const n=(U.streak.last===t||U.streak.last===dstr(y))?U.streak.n:0,done=U.daily[t]||0;
  $("streak").textContent=`🔥 ${n}-day streak · Today: ${done} / ${U.goal} questions`;$("goalfill").style.width=Math.min(100,done/U.goal*100)+"%";}
 function paintResume(){const s=U.saved,b=$("resume");if(!s||!s.qs){b.classList.add("hidden");return;}const sub=SUBJECTS.find(x=>x.id===s.subId);if(!sub){U.saved=null;saveDB();b.classList.add("hidden");return;}
@@ -1282,7 +1328,7 @@ window.addEventListener("beforeunload",()=>{if(S){if(S.timed&&!S.paused)tick();p
 
 // ===================== BOOT =====================
 loadExamStore();rebuildSubjects();loadSettings();
-(function(){const u=sessionStorage.getItem(USER_KEY);DB=loadDB();if(u&&has(DB,u))enter(u);else showView("view-login");})();
+(function(){let u=null;try{u=sessionStorage.getItem(USER_KEY);}catch(e){}DB=loadDB();if(u){enter(u);}else showView("view-login");})();
 </script>
 </body>
 </html>
